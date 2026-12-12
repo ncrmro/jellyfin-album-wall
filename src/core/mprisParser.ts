@@ -1,112 +1,47 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import type {AlbumItem, PlaybackState} from './types.js';
+import {type AlbumItem, type PlaybackState, trimmedOrNull} from './types.js';
 
 export const MPRIS_BUS_PREFIX = 'org.mpris.MediaPlayer2.';
 
-export const EMPTY_PLAYBACK_STATE: PlaybackState = {
+export const EMPTY_PLAYBACK_STATE: Readonly<PlaybackState> = {
     busName: null,
     status: 'Stopped',
     title: null,
     artist: null,
     album: null,
     artUrl: null,
-    trackId: null,
-    canGoNext: false,
-    canGoPrevious: false,
-    canPlay: false,
-    canPause: false,
 };
 
+/** Prefers a bus matching `playerFilter`, then any Gelly bus, then the first MPRIS player. */
 export function selectPreferredMprisBus(busNames: string[], playerFilter = 'gelly'): string | null {
     const mprisNames = busNames.filter(name => name.startsWith(MPRIS_BUS_PREFIX));
-    if (mprisNames.length === 0) {
-        return null;
-    }
-
     const filter = playerFilter.trim().toLowerCase();
-    if (filter) {
-        const exactMatch = mprisNames.find(name => name.toLowerCase().includes(filter));
-        if (exactMatch) {
-            return exactMatch;
-        }
-    }
-
-    const gellyFallback = mprisNames.find(name => {
-        const lower = name.toLowerCase();
-        return lower.includes('gelly') || lower.includes('io.m51.gelly');
-    });
-    if (gellyFallback) {
-        return gellyFallback;
-    }
-
-    return mprisNames[0] ?? null;
+    const matching = (needle: string) =>
+        needle ? mprisNames.find(name => name.toLowerCase().includes(needle)) : undefined;
+    return matching(filter) ?? matching('gelly') ?? mprisNames[0] ?? null;
 }
 
-export function normalizePlaybackStatus(raw: unknown): PlaybackState['status'] {
-    if (raw === 'Playing' || raw === 'Paused' || raw === 'Stopped') {
-        return raw;
+function parseArtist(raw: unknown): string | null {
+    if (Array.isArray(raw)) {
+        return raw.map(trimmedOrNull).filter(Boolean).join(', ') || null;
     }
-    return 'Stopped';
+    return trimmedOrNull(raw);
 }
 
 export function parseMprisMetadata(
     busName: string,
     status: unknown,
     metadata: Record<string, unknown> | null | undefined,
-    capabilities?: {
-        canGoNext?: boolean;
-        canGoPrevious?: boolean;
-        canPlay?: boolean;
-        canPause?: boolean;
-    },
 ): PlaybackState {
     const meta = metadata ?? {};
-    const title =
-        typeof meta['xesam:title'] === 'string' && meta['xesam:title'].trim()
-            ? meta['xesam:title'].trim()
-            : null;
-
-    let artist: string | null = null;
-    const rawArtists = meta['xesam:albumArtist'] ?? meta['xesam:artist'];
-    if (Array.isArray(rawArtists)) {
-        const joined = rawArtists
-            .filter(
-                (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0,
-            )
-            .join(', ');
-        artist = joined || null;
-    } else if (typeof rawArtists === 'string' && rawArtists.trim()) {
-        artist = rawArtists.trim();
-    }
-
-    const album =
-        typeof meta['xesam:album'] === 'string' && meta['xesam:album'].trim()
-            ? meta['xesam:album'].trim()
-            : null;
-
-    const artUrl =
-        typeof meta['mpris:artUrl'] === 'string' && meta['mpris:artUrl'].trim()
-            ? meta['mpris:artUrl'].trim()
-            : null;
-
-    const trackId =
-        typeof meta['mpris:trackid'] === 'string' && meta['mpris:trackid'].trim()
-            ? meta['mpris:trackid'].trim()
-            : null;
-
     return {
         busName,
-        status: normalizePlaybackStatus(status),
-        title,
-        artist,
-        album,
-        artUrl,
-        trackId,
-        canGoNext: Boolean(capabilities?.canGoNext),
-        canGoPrevious: Boolean(capabilities?.canGoPrevious),
-        canPlay: Boolean(capabilities?.canPlay),
-        canPause: Boolean(capabilities?.canPause),
+        status: status === 'Playing' || status === 'Paused' ? status : 'Stopped',
+        title: trimmedOrNull(meta['xesam:title']),
+        artist: parseArtist(meta['xesam:albumArtist'] ?? meta['xesam:artist']),
+        album: trimmedOrNull(meta['xesam:album']),
+        artUrl: trimmedOrNull(meta['mpris:artUrl']),
     };
 }
 
@@ -117,6 +52,16 @@ function normalizeMatchText(value: string | null | undefined): string {
         .trim();
 }
 
+function findAlbumByMetadata(playback: PlaybackState, albums: AlbumItem[]): AlbumItem | undefined {
+    const targetAlbum = normalizeMatchText(playback.album);
+    const targetArtist = normalizeMatchText(playback.artist);
+    const sameAlbum = albums.filter(item => normalizeMatchText(item.name) === targetAlbum);
+    return (
+        sameAlbum.find(item => !targetArtist || normalizeMatchText(item.artist) === targetArtist) ??
+        sameAlbum[0]
+    );
+}
+
 export function findMatchingPlayingAlbumId(
     playback: PlaybackState,
     albums: AlbumItem[],
@@ -125,32 +70,8 @@ export function findMatchingPlayingAlbumId(
     if (playback.status === 'Stopped') {
         return null;
     }
-
-    if (playback.album) {
-        const targetAlbum = normalizeMatchText(playback.album);
-        const targetArtist = normalizeMatchText(playback.artist);
-
-        const exactAlbumAndArtist = albums.find(
-            item =>
-                normalizeMatchText(item.name) === targetAlbum &&
-                (!targetArtist || normalizeMatchText(item.artist) === targetArtist),
-        );
-        if (exactAlbumAndArtist) {
-            return exactAlbumAndArtist.id;
-        }
-
-        const albumOnly = albums.find(item => normalizeMatchText(item.name) === targetAlbum);
-        if (albumOnly) {
-            return albumOnly.id;
-        }
-    }
-
-    if (playback.artUrl) {
-        const artMatch = albums.find(item => playback.artUrl?.includes(item.id));
-        if (artMatch) {
-            return artMatch.id;
-        }
-    }
-
-    return lastRequestedAlbumId;
+    const byMetadata = playback.album ? findAlbumByMetadata(playback, albums) : undefined;
+    const artUrl = playback.artUrl;
+    const byArt = artUrl ? albums.find(item => artUrl.includes(item.id)) : undefined;
+    return (byMetadata ?? byArt)?.id ?? lastRequestedAlbumId;
 }

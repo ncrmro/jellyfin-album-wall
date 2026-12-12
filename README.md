@@ -23,10 +23,10 @@ flowchart TD
   - `wallLayout.ts`: Centered square-tile grid geometry and tile rotation selector (pauses hovered tiles, preserves the currently playing album tile, prefers off-screen albums).
 - **`src/services/`** — GJS runtime integrations:
   - `jellyfinClient.ts`: `Soup 3.0` HTTP client + local disk cache under `~/.cache/gnome-jellyfin-album-wall/` (including `catalog.json` so lock-screen startup is instant).
-  - `gellyLauncher.ts`: Non-blocking `Gio.Subprocess` invocation of Gelly.
+  - `gellyLauncher.ts`: Non-blocking `Gio.Subprocess` invocation of Gelly (`playAlbumWithGelly`).
   - `mprisController.ts`: `Gio.DBus` session watcher for `org.mpris.MediaPlayer2.*` with `PlayPause`, `Next`, and `Previous` controls.
 - **`src/ui/`** — St/Clutter actors:
-  - `albumTile.ts`: Interactive cover tile with dual-layer crossfade, hover play overlay (pausing its rotation timer while hovered), and active playing border/badge.
+  - `albumTile.ts`: Interactive cover tile with jittered 3D flip transitions, hover play overlay (hovered tiles are skipped by rotation), and active playing border/badge.
   - `albumWall.ts`: Per-monitor rotating album grid plus an optional lock-screen MPRIS transport bar.
   - `surfaceController.ts`: Mounts desktop walls onto `Main.layoutManager._backgroundGroup` and lock-screen walls into `Main.screenShield._lockDialogGroup` behind the authentication prompt.
 - **`src/prefs.ts`** — GTK4 / libadwaita preferences window backed by `schemas/org.gnome.shell.extensions.jellyfin-album-wall.gschema.xml`.
@@ -54,7 +54,7 @@ For fast local iteration **without touching your real desktop or logging out**, 
 pnpm dev
 ```
 
-`pnpm dev` builds into `.dev-home/` (isolated `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and `XDG_CACHE_HOME`), seeds 24 demo album covers so the grid renders immediately, and leaves your real `~/.local/share/gnome-shell/extensions` and dconf untouched.
+`pnpm dev` builds into `.dev-home/` (isolated `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and `XDG_CACHE_HOME`), seeds 48 demo album covers so the grid renders immediately, and leaves your real `~/.local/share/gnome-shell/extensions` and dconf untouched.
 
 To install into your real GNOME Shell user session once ready:
 

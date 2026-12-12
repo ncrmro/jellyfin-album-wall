@@ -21,11 +21,6 @@ export interface PlaybackState {
     artist: string | null;
     album: string | null;
     artUrl: string | null;
-    trackId: string | null;
-    canGoNext: boolean;
-    canGoPrevious: boolean;
-    canPlay: boolean;
-    canPause: boolean;
 }
 
 export interface ExtensionConfig {
@@ -49,13 +44,7 @@ export interface ExtensionConfig {
     mprisPlayerFilter: string;
 }
 
-export interface GridGeometry {
-    columns: number;
-    rows: number;
-    tileSize: number;
-    gap: number;
-    originX: number;
-    originY: number;
-    totalWidth: number;
-    totalHeight: number;
+/** Returns the trimmed string, or null when the value is not a non-empty string. */
+export function trimmedOrNull(value: unknown): string | null {
+    return typeof value === 'string' && value.trim() ? value.trim() : null;
 }

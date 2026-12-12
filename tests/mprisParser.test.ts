@@ -41,24 +41,19 @@ describe('mprisParser', () => {
     });
 
     it('parses MPRIS metadata and capabilities', () => {
-        const state = parseMprisMetadata(
-            'org.mpris.MediaPlayer2.gelly',
-            'Playing',
-            {
-                'xesam:title': 'Instant Crush',
-                'xesam:artist': ['Daft Punk', 'Julian Casablancas'],
-                'xesam:albumArtist': ['Daft Punk'],
-                'xesam:album': 'Random Access Memories',
-                'mpris:artUrl': 'file:///tmp/art.jpg',
-            },
-            {canGoNext: true, canGoPrevious: true, canPlay: true, canPause: true},
-        );
+        const state = parseMprisMetadata('org.mpris.MediaPlayer2.gelly', 'Playing', {
+            'xesam:title': 'Instant Crush',
+            'xesam:artist': ['Daft Punk', 'Julian Casablancas'],
+            'xesam:albumArtist': ['Daft Punk'],
+            'xesam:album': 'Random Access Memories',
+            'mpris:artUrl': 'file:///tmp/art.jpg',
+        });
         expect(state).toMatchObject({
             status: 'Playing',
             title: 'Instant Crush',
             artist: 'Daft Punk',
             album: 'Random Access Memories',
-            canGoNext: true,
+            artUrl: 'file:///tmp/art.jpg',
         });
     });
 

@@ -6,63 +6,63 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {readExtensionConfig} from './core/config.js';
 import {findMatchingPlayingAlbumId} from './core/mprisParser.js';
-import type {AlbumItem, ExtensionConfig, PlaybackState, WallSurfaceMode} from './core/types.js';
-import {GellyLauncher} from './services/gellyLauncher.js';
-import {JellyfinClient} from './services/jellyfinClient.js';
+import type {AlbumItem, ExtensionConfig, PlaybackState} from './core/types.js';
+import {playAlbumWithGelly} from './services/gellyLauncher.js';
+import {isJellyfinConfigured, JellyfinClient} from './services/jellyfinClient.js';
 import {MprisController} from './services/mprisController.js';
 import {SurfaceController} from './ui/surfaceController.js';
+
+/** Settings whose change requires refetching the Jellyfin catalog. */
+const CATALOG_KEYS = ['serverUrl', 'apiKey', 'userId', 'libraryId', 'maxAlbums'] as const;
 
 export default class JellyfinAlbumWallExtension extends Extension {
     private _settings: Gio.Settings | null = null;
     private _settingsChangedId = 0;
     private _sessionModeSignalId = 0;
+    private _devOverviewTimeoutId = 0;
     private _config: ExtensionConfig | null = null;
 
     private _jellyfin: JellyfinClient | null = null;
-    private _gelly: GellyLauncher | null = null;
     private _mpris: MprisController | null = null;
     private _surfaces: SurfaceController | null = null;
 
     private _catalog: AlbumItem[] = [];
     private _lastRequestedAlbumId: string | null = null;
-    private _devScreenshotTimeoutId = 0;
 
     override enable(): void {
         this._settings = this.getSettings();
         this._config = readExtensionConfig(this._settings);
 
         this._jellyfin = new JellyfinClient();
-        this._gelly = new GellyLauncher();
         this._mpris = new MprisController(this._config.mprisPlayerFilter, state =>
             this._onPlaybackStateChanged(state),
         );
-
         this._surfaces = new SurfaceController(this._config, {
-            onSelectAlbum: album => this._handleAlbumSelected(album),
-            onRequestCover: album => this._requestAlbumCover(album),
+            onSelectAlbum: album => this._playAlbum(album),
+            onRequestCover: album =>
+                this._jellyfin && this._config
+                    ? this._jellyfin.ensureCoverCached(album, this._config)
+                    : Promise.resolve(null),
             onPlayPause: () => this._mpris?.playPause(),
             onPrevious: () => this._mpris?.previous(),
             onNext: () => this._mpris?.next(),
         });
 
-        this._settingsChangedId = this._settings.connect('changed', () => {
-            this._onSettingsChanged();
-        });
+        this._settingsChangedId = this._settings.connect('changed', () =>
+            this._onSettingsChanged(),
+        );
+        this._sessionModeSignalId = Main.sessionMode.connect('updated', () =>
+            this._syncSessionMode(),
+        );
 
-        this._sessionModeSignalId = Main.sessionMode.connect('updated', () => {
-            this._syncSurfaceForSessionMode();
-        });
-
-        // Show cached catalog immediately (especially helpful when transitioning to unlock-dialog)
-        const cached = this._jellyfin.loadCachedCatalog();
-        if (cached.length > 0) {
-            this._catalog = cached;
-            this._surfaces.setCatalog(cached);
+        // Show the cached catalog immediately (instant lock-screen wall before the network).
+        this._catalog = this._jellyfin.loadCachedCatalog();
+        if (this._catalog.length > 0) {
+            this._surfaces.setCatalog(this._catalog);
         }
-
-        this._syncSurfaceForSessionMode();
+        this._syncSessionMode();
         void this._refreshCatalog();
-        this._maybeScheduleDevScreenshot();
+        this._maybeHideDevOverview();
     }
 
     /**
@@ -72,9 +72,9 @@ export default class JellyfinAlbumWallExtension extends Extension {
      * Soup sessions, and signals are torn down completely.
      */
     override disable(): void {
-        if (this._devScreenshotTimeoutId) {
-            GLib.Source.remove(this._devScreenshotTimeoutId);
-            this._devScreenshotTimeoutId = 0;
+        if (this._devOverviewTimeoutId) {
+            GLib.Source.remove(this._devOverviewTimeoutId);
+            this._devOverviewTimeoutId = 0;
         }
         if (this._sessionModeSignalId) {
             Main.sessionMode.disconnect(this._sessionModeSignalId);
@@ -87,26 +87,21 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
         this._surfaces?.destroy();
         this._surfaces = null;
-
         this._mpris?.destroy();
         this._mpris = null;
-
         this._jellyfin?.destroy();
         this._jellyfin = null;
 
-        this._gelly = null;
         this._settings = null;
         this._config = null;
         this._catalog = [];
         this._lastRequestedAlbumId = null;
     }
 
-    private _currentSurfaceMode(): WallSurfaceMode {
-        return Main.sessionMode.currentMode === 'unlock-dialog' ? 'unlock-dialog' : 'desktop';
-    }
-
-    private _syncSurfaceForSessionMode(): void {
-        this._surfaces?.syncMode(this._currentSurfaceMode());
+    private _syncSessionMode(): void {
+        this._surfaces?.syncMode(
+            Main.sessionMode.currentMode === 'unlock-dialog' ? 'unlock-dialog' : 'desktop',
+        );
     }
 
     private _onSettingsChanged(): void {
@@ -119,16 +114,7 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
         this._mpris?.setPlayerFilter(next.mprisPlayerFilter);
         this._surfaces?.updateConfig(next);
-
-        const connectionChanged =
-            !prev ||
-            prev.serverUrl !== next.serverUrl ||
-            prev.apiKey !== next.apiKey ||
-            prev.userId !== next.userId ||
-            prev.libraryId !== next.libraryId ||
-            prev.maxAlbums !== next.maxAlbums;
-
-        if (connectionChanged) {
+        if (!prev || CATALOG_KEYS.some(key => prev[key] !== next[key])) {
             void this._refreshCatalog();
         }
     }
@@ -137,13 +123,12 @@ export default class JellyfinAlbumWallExtension extends Extension {
         if (!this._jellyfin || !this._config) {
             return;
         }
-        if (!this._jellyfin.isConfigured(this._config)) {
+        if (!isJellyfinConfigured(this._config)) {
             if (this._catalog.length === 0) {
                 this._surfaces?.setCatalog([]);
             }
             return;
         }
-
         try {
             const albums = await this._jellyfin.fetchAlbums(this._config);
             if (!this._surfaces) {
@@ -159,23 +144,15 @@ export default class JellyfinAlbumWallExtension extends Extension {
         }
     }
 
-    private async _requestAlbumCover(album: AlbumItem): Promise<string | null> {
-        if (!this._jellyfin || !this._config) {
-            return null;
-        }
-        return this._jellyfin.ensureCoverCached(album, this._config);
-    }
-
-    private _handleAlbumSelected(album: AlbumItem): void {
-        if (!this._gelly || !this._config) {
+    private _playAlbum(album: AlbumItem): void {
+        if (!this._config) {
             return;
         }
         this._lastRequestedAlbumId = album.id;
         if (this._mpris) {
             this._surfaces?.setPlayingState(this._mpris.state, album.id);
         }
-
-        void this._gelly.playAlbum(album.id, this._config).catch(err => {
+        void playAlbumWithGelly(album.id, this._config).catch(err => {
             console.warn(`[jellyfin-album-wall] Failed to start album "${album.name}": ${err}`);
         });
     }
@@ -192,12 +169,13 @@ export default class JellyfinAlbumWallExtension extends Extension {
         this._surfaces?.setPlayingState(state, matchedId);
     }
 
-    private _maybeScheduleDevScreenshot(): void {
+    /** `pnpm dev` sets JAW_DEV_HIDE_OVERVIEW=1 so the nested shell starts on the desktop wall. */
+    private _maybeHideDevOverview(): void {
         if (GLib.getenv('JAW_DEV_HIDE_OVERVIEW') !== '1') {
             return;
         }
-        this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1800, () => {
-            this._devScreenshotTimeoutId = 0;
+        this._devOverviewTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1800, () => {
+            this._devOverviewTimeoutId = 0;
             if (Main.overview.visible) {
                 Main.overview.hide();
             }

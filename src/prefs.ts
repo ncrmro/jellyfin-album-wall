@@ -5,59 +5,53 @@ import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {SETTINGS_KEYS} from './core/config.js';
-
-const GELLY_MODES = ['native', 'flatpak', 'custom'] as const;
+const GELLY_MODES = ['native', 'flatpak', 'custom'];
 const GELLY_MODE_LABELS = [
     'Native binary (gelly --play-album=...)',
     'Flatpak (flatpak run io.m51.Gelly --play-album=...)',
     'Custom command template',
 ];
 
+type Group = Adw.PreferencesGroup;
+
+function bindRow(group: Group, settings: Gio.Settings, key: string, row: Gtk.Widget, prop: string) {
+    settings.bind(key, row, prop, Gio.SettingsBindFlags.DEFAULT);
+    group.add(row);
+}
+
 function addEntryRow(
-    group: Adw.PreferencesGroup,
+    group: Group,
     settings: Gio.Settings,
     key: string,
     title: string,
     password = false,
-): void {
-    const row = password
-        ? new Adw.PasswordEntryRow({title, text: settings.get_string(key)})
-        : new Adw.EntryRow({title, text: settings.get_string(key)});
-    settings.bind(key, row, 'text', Gio.SettingsBindFlags.DEFAULT);
-    group.add(row);
+) {
+    const RowClass = password ? Adw.PasswordEntryRow : Adw.EntryRow;
+    bindRow(group, settings, key, new RowClass({title}), 'text');
 }
 
 function addSwitchRow(
-    group: Adw.PreferencesGroup,
+    group: Group,
     settings: Gio.Settings,
     key: string,
     title: string,
     subtitle: string,
-): void {
-    const row = new Adw.SwitchRow({title, subtitle});
-    settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
-    group.add(row);
+) {
+    bindRow(group, settings, key, new Adw.SwitchRow({title, subtitle}), 'active');
 }
 
 interface SpinRowOptions {
-    key: string;
     title: string;
     subtitle?: string;
     lower: number;
     upper: number;
     step: number;
     page?: number;
+    /** Non-zero for `d` (double) settings keys. */
     digits?: number;
-    isDouble?: boolean;
 }
 
-function addSpinRow(
-    group: Adw.PreferencesGroup,
-    settings: Gio.Settings,
-    opts: SpinRowOptions,
-): void {
-    const current = opts.isDouble ? settings.get_double(opts.key) : settings.get_int(opts.key);
+function addSpinRow(group: Group, settings: Gio.Settings, key: string, opts: SpinRowOptions) {
     const row = new Adw.SpinRow({
         title: opts.title,
         subtitle: opts.subtitle,
@@ -67,26 +61,23 @@ function addSpinRow(
             upper: opts.upper,
             step_increment: opts.step,
             page_increment: opts.page ?? opts.step,
-            value: current,
+            value: opts.digits ? settings.get_double(key) : settings.get_int(key),
         }),
     });
-    settings.bind(opts.key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
-    group.add(row);
+    bindRow(group, settings, key, row, 'value');
 }
 
-function buildJellyfinGroup(settings: Gio.Settings): Adw.PreferencesGroup {
+function buildJellyfinGroup(settings: Gio.Settings): Group {
     const group = new Adw.PreferencesGroup({
         title: 'Jellyfin Server',
         description:
             'Configure your Jellyfin server connection while unlocked. Cached covers are shared with the lock screen.',
     });
-
-    addEntryRow(group, settings, SETTINGS_KEYS.SERVER_URL, 'Server URL');
-    addEntryRow(group, settings, SETTINGS_KEYS.USER_ID, 'User ID');
-    addEntryRow(group, settings, SETTINGS_KEYS.API_KEY, 'API Key', true);
-    addEntryRow(group, settings, SETTINGS_KEYS.LIBRARY_ID, 'Music Library ID (Optional)');
-    addSpinRow(group, settings, {
-        key: SETTINGS_KEYS.MAX_ALBUMS,
+    addEntryRow(group, settings, 'server-url', 'Server URL');
+    addEntryRow(group, settings, 'user-id', 'User ID');
+    addEntryRow(group, settings, 'api-key', 'API Key', true);
+    addEntryRow(group, settings, 'library-id', 'Music Library ID (Optional)');
+    addSpinRow(group, settings, 'max-albums', {
         title: 'Catalog Cache Size',
         subtitle: 'Number of random albums to fetch from Jellyfin',
         lower: 12,
@@ -94,11 +85,10 @@ function buildJellyfinGroup(settings: Gio.Settings): Adw.PreferencesGroup {
         step: 12,
         page: 24,
     });
-
     return group;
 }
 
-function buildPlaybackGroup(settings: Gio.Settings): Adw.PreferencesGroup {
+function buildPlaybackGroup(settings: Gio.Settings): Group {
     const group = new Adw.PreferencesGroup({
         title: 'Gelly Playback & MPRIS',
         description:
@@ -109,100 +99,77 @@ function buildPlaybackGroup(settings: Gio.Settings): Adw.PreferencesGroup {
         title: 'Gelly Launch Mode',
         model: Gtk.StringList.new(GELLY_MODE_LABELS),
     });
-    const currentMode = settings.get_string(SETTINGS_KEYS.GELLY_MODE);
-    const modeIdx = Math.max(0, GELLY_MODES.indexOf(currentMode as (typeof GELLY_MODES)[number]));
-    modeRow.set_selected(modeIdx);
+    modeRow.set_selected(Math.max(0, GELLY_MODES.indexOf(settings.get_string('gelly-mode'))));
     modeRow.connect('notify::selected', () => {
-        const selected = GELLY_MODES[modeRow.selected] ?? 'native';
-        settings.set_string(SETTINGS_KEYS.GELLY_MODE, selected);
+        settings.set_string('gelly-mode', GELLY_MODES[modeRow.selected] ?? 'native');
     });
     group.add(modeRow);
 
-    addEntryRow(group, settings, SETTINGS_KEYS.FLATPAK_APP_ID, 'Flatpak Application ID');
-    addEntryRow(group, settings, SETTINGS_KEYS.GELLY_CUSTOM_COMMAND, 'Custom Command Template');
-    addEntryRow(
-        group,
-        settings,
-        SETTINGS_KEYS.MPRIS_PLAYER_FILTER,
-        'Preferred MPRIS Player Filter',
-    );
-
+    addEntryRow(group, settings, 'flatpak-app-id', 'Flatpak Application ID');
+    addEntryRow(group, settings, 'gelly-custom-command', 'Custom Command Template');
+    addEntryRow(group, settings, 'mpris-player-filter', 'Preferred MPRIS Player Filter');
     return group;
 }
 
-function buildLayoutGroup(settings: Gio.Settings): Adw.PreferencesGroup {
+function buildLayoutGroup(settings: Gio.Settings): Group {
     const group = new Adw.PreferencesGroup({
         title: 'Album Wall & Surfaces',
         description: 'Control where the interactive album grid appears and how tiles rotate.',
     });
-
     addSwitchRow(
         group,
         settings,
-        SETTINGS_KEYS.ENABLE_DESKTOP_WALL,
+        'enable-desktop-wall',
         'Desktop Album Wall',
         'Show clickable album covers above the wallpaper and below windows',
     );
     addSwitchRow(
         group,
         settings,
-        SETTINGS_KEYS.ENABLE_LOCK_SCREEN_WALL,
+        'enable-lock-screen-wall',
         'Lock-Screen Album Wall',
         'Show clickable album covers in unlock-dialog mode while locked',
     );
     addSwitchRow(
         group,
         settings,
-        SETTINGS_KEYS.SHOW_NOW_PLAYING_BAR_ON_LOCK_SCREEN,
+        'show-now-playing-bar-on-lock-screen',
         'Lock-Screen Transport Bar',
         'Display MPRIS track metadata and Previous / Play-Pause / Next controls',
     );
-    addSpinRow(group, settings, {
-        key: SETTINGS_KEYS.COLUMNS,
+    addSpinRow(group, settings, 'columns', {
         title: 'Columns (0 = Auto-fill)',
         subtitle: 'Set to 0 to seamlessly fill the monitor width with square tiles',
         lower: 0,
         upper: 16,
         step: 1,
     });
-    addSpinRow(group, settings, {
-        key: SETTINGS_KEYS.ROWS,
-        title: 'Rows',
-        lower: 2,
-        upper: 10,
-        step: 1,
-    });
-    addSpinRow(group, settings, {
-        key: SETTINGS_KEYS.TILE_GAP_PX,
+    addSpinRow(group, settings, 'rows', {title: 'Rows', lower: 2, upper: 10, step: 1});
+    addSpinRow(group, settings, 'tile-gap-px', {
         title: 'Tile Gap (px)',
         lower: 0,
         upper: 64,
         step: 2,
     });
-    addSpinRow(group, settings, {
-        key: SETTINGS_KEYS.WALL_OPACITY,
+    addSpinRow(group, settings, 'wall-opacity', {
         title: 'Wall Opacity',
         lower: 0.2,
         upper: 1.0,
         step: 0.05,
         digits: 2,
-        isDouble: true,
     });
-    addSpinRow(group, settings, {
-        key: SETTINGS_KEYS.ROTATION_INTERVAL_SEC,
+    addSpinRow(group, settings, 'rotation-interval-sec', {
         title: 'Rotation Interval (seconds)',
         lower: 1,
         upper: 300,
         step: 1,
     });
-    addSpinRow(group, settings, {
-        key: SETTINGS_KEYS.CROSSFADE_DURATION_MS,
+    addSpinRow(group, settings, 'crossfade-duration-ms', {
         title: 'Transition Duration (ms)',
         lower: 0,
         upper: 3000,
         step: 50,
     });
-
     return group;
 }
 
