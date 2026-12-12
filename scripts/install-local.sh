@@ -4,12 +4,17 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-bash scripts/pack.sh
-ZIP_FILE="$ROOT_DIR/dist-pack/jellyfin-album-wall@ncrmro.dev.shell-extension.zip"
+UUID="jellyfin-album-wall@ncrmro.dev"
+EXT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$UUID"
 
-gnome-extensions install --force "$ZIP_FILE"
+node scripts/build.mjs
+
+rm -rf "$EXT_DIR"
+mkdir -p "$EXT_DIR"
+cp -r dist/. "$EXT_DIR/"
+
 echo ""
-echo "Installed jellyfin-album-wall@ncrmro.dev."
-echo "Restart your GNOME session (or log out/in on Wayland), then run:"
-echo "  gnome-extensions enable jellyfin-album-wall@ncrmro.dev"
-echo "  gnome-extensions prefs jellyfin-album-wall@ncrmro.dev"
+echo "Installed $UUID into: $EXT_DIR"
+echo "If GNOME Shell has not discovered the new extension yet, log out and back in (Wayland), then run:"
+echo "  gnome-extensions enable $UUID"
+echo "  gnome-extensions prefs $UUID"
