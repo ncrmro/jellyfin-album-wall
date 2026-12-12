@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-UUID="jellyfin-album-wall@ncrmro.dev"
+UUID="jellyfin-album-wall@ncrmro.com"
 DEV_HOME="$ROOT_DIR/.dev-home"
 SANDBOX_DATA="$DEV_HOME/share"
 SANDBOX_CONFIG="$DEV_HOME/config"

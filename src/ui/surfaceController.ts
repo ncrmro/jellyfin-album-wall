@@ -1,16 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type {
-    AlbumItem,
-    ExtensionConfig,
-    PlaybackState,
-    WallSurfaceMode,
-} from '../core/types.js';
-import {
-    AlbumWall,
-    type AlbumWallCallbacks,
-    type AlbumWallInstance,
-} from './albumWall.js';
+import type {AlbumItem, ExtensionConfig, PlaybackState, WallSurfaceMode} from '../core/types.js';
+import {AlbumWall, type AlbumWallCallbacks, type AlbumWallInstance} from './albumWall.js';
 
 export class SurfaceController {
     private _config: ExtensionConfig;
@@ -107,8 +100,7 @@ export class SurfaceController {
 
     private _mountLockScreenWalls(): void {
         const container =
-            Main.screenShield?._lockDialogGroup ??
-            Main.layoutManager.screenShieldGroup;
+            Main.screenShield?._lockDialogGroup ?? Main.layoutManager.screenShieldGroup;
         if (!container) {
             console.warn('[jellyfin-album-wall] Lock screen container unavailable');
             return;

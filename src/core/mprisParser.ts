@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import type {AlbumItem, PlaybackState} from './types.js';
 
 export const MPRIS_BUS_PREFIX = 'org.mpris.MediaPlayer2.';
@@ -16,10 +18,7 @@ export const EMPTY_PLAYBACK_STATE: PlaybackState = {
     canPause: false,
 };
 
-export function selectPreferredMprisBus(
-    busNames: string[],
-    playerFilter = 'gelly',
-): string | null {
+export function selectPreferredMprisBus(busNames: string[], playerFilter = 'gelly'): string | null {
     const mprisNames = busNames.filter(name => name.startsWith(MPRIS_BUS_PREFIX));
     if (mprisNames.length === 0) {
         return null;
@@ -63,32 +62,38 @@ export function parseMprisMetadata(
     },
 ): PlaybackState {
     const meta = metadata ?? {};
-    const title = typeof meta['xesam:title'] === 'string' && meta['xesam:title'].trim()
-        ? meta['xesam:title'].trim()
-        : null;
+    const title =
+        typeof meta['xesam:title'] === 'string' && meta['xesam:title'].trim()
+            ? meta['xesam:title'].trim()
+            : null;
 
     let artist: string | null = null;
     const rawArtists = meta['xesam:albumArtist'] ?? meta['xesam:artist'];
     if (Array.isArray(rawArtists)) {
         const joined = rawArtists
-            .filter((entry): entry is string => typeof entry === 'string' && entry.trim().length > 0)
+            .filter(
+                (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0,
+            )
             .join(', ');
         artist = joined || null;
     } else if (typeof rawArtists === 'string' && rawArtists.trim()) {
         artist = rawArtists.trim();
     }
 
-    const album = typeof meta['xesam:album'] === 'string' && meta['xesam:album'].trim()
-        ? meta['xesam:album'].trim()
-        : null;
+    const album =
+        typeof meta['xesam:album'] === 'string' && meta['xesam:album'].trim()
+            ? meta['xesam:album'].trim()
+            : null;
 
-    const artUrl = typeof meta['mpris:artUrl'] === 'string' && meta['mpris:artUrl'].trim()
-        ? meta['mpris:artUrl'].trim()
-        : null;
+    const artUrl =
+        typeof meta['mpris:artUrl'] === 'string' && meta['mpris:artUrl'].trim()
+            ? meta['mpris:artUrl'].trim()
+            : null;
 
-    const trackId = typeof meta['mpris:trackid'] === 'string' && meta['mpris:trackid'].trim()
-        ? meta['mpris:trackid'].trim()
-        : null;
+    const trackId =
+        typeof meta['mpris:trackid'] === 'string' && meta['mpris:trackid'].trim()
+            ? meta['mpris:trackid'].trim()
+            : null;
 
     return {
         busName,

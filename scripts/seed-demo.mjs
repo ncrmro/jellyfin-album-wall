@@ -126,4 +126,6 @@ for (let i = 0; i < DEMO_ALBUMS.length; i++) {
 }
 
 writeFileSync(path.join(cacheDir, 'catalog.json'), JSON.stringify(catalog, null, 2), 'utf8');
-console.log(`[seed-demo] Seeded ${catalog.length}/${DEMO_ALBUMS.length} real album covers in ${cacheDir}`);
+console.log(
+    `[seed-demo] Seeded ${catalog.length}/${DEMO_ALBUMS.length} real album covers in ${cacheDir}`,
+);

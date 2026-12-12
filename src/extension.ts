@@ -1,17 +1,12 @@
-import Gio from 'gi://Gio';
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import type Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import Shell from 'gi://Shell';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-
-import type {
-    AlbumItem,
-    ExtensionConfig,
-    PlaybackState,
-    WallSurfaceMode,
-} from './core/types.js';
 import {readExtensionConfig} from './core/config.js';
 import {findMatchingPlayingAlbumId} from './core/mprisParser.js';
+import type {AlbumItem, ExtensionConfig, PlaybackState, WallSurfaceMode} from './core/types.js';
 import {GellyLauncher} from './services/gellyLauncher.js';
 import {JellyfinClient} from './services/jellyfinClient.js';
 import {MprisController} from './services/mprisController.js';
@@ -38,9 +33,8 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
         this._jellyfin = new JellyfinClient();
         this._gelly = new GellyLauncher();
-        this._mpris = new MprisController(
-            this._config.mprisPlayerFilter,
-            state => this._onPlaybackStateChanged(state),
+        this._mpris = new MprisController(this._config.mprisPlayerFilter, state =>
+            this._onPlaybackStateChanged(state),
         );
 
         this._surfaces = new SurfaceController(this._config, {
@@ -71,6 +65,12 @@ export default class JellyfinAlbumWallExtension extends Extension {
         this._maybeScheduleDevScreenshot();
     }
 
+    /**
+     * This extension declares the `unlock-dialog` session mode so the clickable
+     * Jellyfin album wall and MPRIS transport controls remain usable while the
+     * user's session is locked. On disable(), all actors, timers, D-Bus watchers,
+     * Soup sessions, and signals are torn down completely.
+     */
     override disable(): void {
         if (this._devScreenshotTimeoutId) {
             GLib.Source.remove(this._devScreenshotTimeoutId);
@@ -102,9 +102,7 @@ export default class JellyfinAlbumWallExtension extends Extension {
     }
 
     private _currentSurfaceMode(): WallSurfaceMode {
-        return Main.sessionMode.currentMode === 'unlock-dialog'
-            ? 'unlock-dialog'
-            : 'desktop';
+        return Main.sessionMode.currentMode === 'unlock-dialog' ? 'unlock-dialog' : 'desktop';
     }
 
     private _syncSurfaceForSessionMode(): void {
@@ -195,39 +193,14 @@ export default class JellyfinAlbumWallExtension extends Extension {
     }
 
     private _maybeScheduleDevScreenshot(): void {
-        const outputPath = GLib.getenv('JAW_DEV_SCREENSHOT');
-        const hideOverview = GLib.getenv('JAW_DEV_HIDE_OVERVIEW') === '1';
-        if (!outputPath && !hideOverview) {
+        if (GLib.getenv('JAW_DEV_HIDE_OVERVIEW') !== '1') {
             return;
         }
         this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1800, () => {
+            this._devScreenshotTimeoutId = 0;
             if (Main.overview.visible) {
                 Main.overview.hide();
             }
-            if (!outputPath) {
-                this._devScreenshotTimeoutId = 0;
-                return GLib.SOURCE_REMOVE;
-            }
-            this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-                this._devScreenshotTimeoutId = 0;
-                try {
-                    const file = Gio.File.new_for_path(outputPath);
-                    const stream = file.replace(null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
-                    const shooter = new Shell.Screenshot();
-                    shooter.screenshot(false, stream, (src, res) => {
-                        try {
-                            src?.screenshot_finish(res);
-                            stream.close(null);
-                            console.log(`[jellyfin-album-wall] Saved dev screenshot to ${outputPath}`);
-                        } catch (err) {
-                            console.warn(`[jellyfin-album-wall] Dev screenshot failed: ${err}`);
-                        }
-                    });
-                } catch (err) {
-                    console.warn(`[jellyfin-album-wall] Could not start dev screenshot: ${err}`);
-                }
-                return GLib.SOURCE_REMOVE;
-            });
             return GLib.SOURCE_REMOVE;
         });
     }

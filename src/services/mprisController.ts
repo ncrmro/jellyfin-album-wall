@@ -1,13 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-
-import type {PlaybackState} from '../core/types.js';
 import {
     EMPTY_PLAYBACK_STATE,
     MPRIS_BUS_PREFIX,
     parseMprisMetadata,
     selectPreferredMprisBus,
 } from '../core/mprisParser.js';
+import type {PlaybackState} from '../core/types.js';
 
 const MPRIS_OBJECT_PATH = '/org/mpris/MediaPlayer2';
 const MPRIS_PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
@@ -149,7 +150,10 @@ export class MprisController {
                     return;
                 }
                 try {
-                    const reply = conn!.call_finish(res);
+                    if (!conn) {
+                        return;
+                    }
+                    const reply = conn.call_finish(res);
                     const [names] = reply.deepUnpack() as [string[]];
                     for (const name of names) {
                         if (name.startsWith(MPRIS_BUS_PREFIX)) {
@@ -187,7 +191,9 @@ export class MprisController {
                         return;
                     }
                     if (err || !constructedProxy) {
-                        console.warn(`[jellyfin-album-wall] Failed to attach MPRIS proxy ${preferred}: ${err}`);
+                        console.warn(
+                            `[jellyfin-album-wall] Failed to attach MPRIS proxy ${preferred}: ${err}`,
+                        );
                         return;
                     }
                     this._proxy = constructedProxy as MprisProxy;
@@ -201,7 +207,9 @@ export class MprisController {
             ) as MprisProxy;
             this._proxy = proxy;
         } catch (err) {
-            console.warn(`[jellyfin-album-wall] Could not create MPRIS proxy for ${preferred}: ${err}`);
+            console.warn(
+                `[jellyfin-album-wall] Could not create MPRIS proxy for ${preferred}: ${err}`,
+            );
         }
     }
 
@@ -216,9 +224,8 @@ export class MprisController {
         if (rawMeta && typeof rawMeta === 'object') {
             for (const [key, variant] of Object.entries(rawMeta)) {
                 try {
-                    unpackedMeta[key] = variant instanceof GLib.Variant
-                        ? variant.deepUnpack()
-                        : variant;
+                    unpackedMeta[key] =
+                        variant instanceof GLib.Variant ? variant.deepUnpack() : variant;
                 } catch {
                     // Ignore malformed metadata values from third-party players
                 }

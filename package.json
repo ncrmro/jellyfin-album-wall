@@ -1,6 +1,7 @@
 {
-  "name": "gnome-jellyfin-album-wall",
+  "name": "jellyfin-album-wall",
   "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",
   "description": "GNOME Shell extension rendering a rotating, clickable Jellyfin album cover wall on the desktop and lock screen with Gelly playback and MPRIS sync.",
@@ -8,11 +9,15 @@
     "build": "node scripts/build.mjs",
     "dev": "bash scripts/dev.sh",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
     "test": "vitest run",
     "pack:ext": "bash scripts/pack.sh",
     "install:local": "bash scripts/install-local.sh"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@girs/gnome-shell": "51.0.1",
     "@girs/soup-3.0": "5.6.0",
     "typescript": "^5.8.3",

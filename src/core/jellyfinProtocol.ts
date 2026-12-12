@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import type {AlbumItem} from './types.js';
 
 export interface JellyfinConnectionParams {
@@ -85,6 +87,54 @@ export function buildAlbumCoverUrl(
     );
 }
 
+function extractAlbumArtist(raw: JellyfinRawItem): string {
+    if (typeof raw.AlbumArtist === 'string' && raw.AlbumArtist.trim()) {
+        return raw.AlbumArtist.trim();
+    }
+    if (Array.isArray(raw.Artists)) {
+        const firstArtist = raw.Artists.find(
+            (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0,
+        );
+        if (firstArtist) {
+            return firstArtist.trim();
+        }
+    }
+    return 'Unknown Artist';
+}
+
+function extractPrimaryImageTag(raw: JellyfinRawItem): string | null {
+    const primary = raw.ImageTags?.Primary;
+    return typeof primary === 'string' && primary.trim() ? primary.trim() : null;
+}
+
+function parseJellyfinAlbumItem(
+    raw: JellyfinRawItem,
+    serverUrl: string,
+    maxCoverWidth: number,
+): AlbumItem | null {
+    if (typeof raw?.Id !== 'string' || !raw.Id.trim()) {
+        return null;
+    }
+    const id = raw.Id.trim();
+    const name =
+        typeof raw.Name === 'string' && raw.Name.trim() ? raw.Name.trim() : 'Unknown Album';
+    const year =
+        typeof raw.ProductionYear === 'number' && Number.isFinite(raw.ProductionYear)
+            ? raw.ProductionYear
+            : null;
+    const primaryImageTag = extractPrimaryImageTag(raw);
+
+    return {
+        id,
+        name,
+        artist: extractAlbumArtist(raw),
+        year,
+        primaryImageTag,
+        coverUrl: buildAlbumCoverUrl(serverUrl, id, primaryImageTag, maxCoverWidth),
+        cachedCoverPath: null,
+    };
+}
+
 export function parseJellyfinAlbumsResponse(
     payload: JellyfinItemsResponse,
     serverUrl: string,
@@ -96,46 +146,11 @@ export function parseJellyfinAlbumsResponse(
 
     const albums: AlbumItem[] = [];
     for (const raw of payload.Items) {
-        if (typeof raw?.Id !== 'string' || !raw.Id.trim()) {
-            continue;
+        const parsed = parseJellyfinAlbumItem(raw, serverUrl, maxCoverWidth);
+        if (parsed) {
+            albums.push(parsed);
         }
-        const id = raw.Id.trim();
-        const name = typeof raw.Name === 'string' && raw.Name.trim()
-            ? raw.Name.trim()
-            : 'Unknown Album';
-
-        let artist = 'Unknown Artist';
-        if (typeof raw.AlbumArtist === 'string' && raw.AlbumArtist.trim()) {
-            artist = raw.AlbumArtist.trim();
-        } else if (Array.isArray(raw.Artists)) {
-            const firstArtist = raw.Artists.find(
-                (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0,
-            );
-            if (firstArtist) {
-                artist = firstArtist.trim();
-            }
-        }
-
-        const year = typeof raw.ProductionYear === 'number' && Number.isFinite(raw.ProductionYear)
-            ? raw.ProductionYear
-            : null;
-
-        const primaryImageTag =
-            raw.ImageTags && typeof raw.ImageTags.Primary === 'string' && raw.ImageTags.Primary.trim()
-                ? raw.ImageTags.Primary.trim()
-                : null;
-
-        albums.push({
-            id,
-            name,
-            artist,
-            year,
-            primaryImageTag,
-            coverUrl: buildAlbumCoverUrl(serverUrl, id, primaryImageTag, maxCoverWidth),
-            cachedCoverPath: null,
-        });
     }
-
     return albums;
 }
 

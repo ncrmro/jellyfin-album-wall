@@ -1,15 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
-
-import type {AlbumItem, ExtensionConfig} from '../core/types.js';
 import {
     buildAlbumsRequestUrl,
     buildCacheFileName,
     buildJellyfinAuthHeader,
-    parseJellyfinAlbumsResponse,
     type JellyfinItemsResponse,
+    parseJellyfinAlbumsResponse,
 } from '../core/jellyfinProtocol.js';
+import type {AlbumItem, ExtensionConfig} from '../core/types.js';
 
 const CACHE_SUBDIR = 'gnome-jellyfin-album-wall';
 const CATALOG_CACHE_FILE = 'catalog.json';
@@ -20,28 +21,23 @@ function readBytesAsync(
     cancellable: Gio.Cancellable | null,
 ): Promise<GLib.Bytes> {
     return new Promise((resolve, reject) => {
-        session.send_and_read_async(
-            message,
-            GLib.PRIORITY_DEFAULT,
-            cancellable,
-            (sess, res) => {
-                try {
-                    const bytes = sess?.send_and_read_finish(res);
-                    if (!bytes) {
-                        reject(new Error('Empty HTTP response from Jellyfin'));
-                        return;
-                    }
-                    const status = message.get_status();
-                    if (status < 200 || status >= 300) {
-                        reject(new Error(`Jellyfin HTTP ${status}: ${message.get_reason_phrase()}`));
-                        return;
-                    }
-                    resolve(bytes);
-                } catch (err) {
-                    reject(err);
+        session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, cancellable, (sess, res) => {
+            try {
+                const bytes = sess?.send_and_read_finish(res);
+                if (!bytes) {
+                    reject(new Error('Empty HTTP response from Jellyfin'));
+                    return;
                 }
-            },
-        );
+                const status = message.get_status();
+                if (status < 200 || status >= 300) {
+                    reject(new Error(`Jellyfin HTTP ${status}: ${message.get_reason_phrase()}`));
+                    return;
+                }
+                resolve(bytes);
+            } catch (err) {
+                reject(err);
+            }
+        });
     });
 }
 
@@ -88,11 +84,7 @@ export class JellyfinClient {
     }
 
     isConfigured(config: ExtensionConfig): boolean {
-        return Boolean(
-            config.serverUrl.trim() &&
-            config.apiKey.trim() &&
-            config.userId.trim(),
-        );
+        return Boolean(config.serverUrl.trim() && config.apiKey.trim() && config.userId.trim());
     }
 
     loadCachedCatalog(): AlbumItem[] {
@@ -207,15 +199,17 @@ export class JellyfinClient {
             return pending;
         }
 
-        const downloadPromise = this._downloadCover(album, config)
-            .finally(() => {
-                this._inFlightCovers.delete(cacheKey);
-            });
+        const downloadPromise = this._downloadCover(album, config).finally(() => {
+            this._inFlightCovers.delete(cacheKey);
+        });
         this._inFlightCovers.set(cacheKey, downloadPromise);
         return downloadPromise;
     }
 
-    private async _downloadCover(album: AlbumItem, config: ExtensionConfig): Promise<string | null> {
+    private async _downloadCover(
+        album: AlbumItem,
+        config: ExtensionConfig,
+    ): Promise<string | null> {
         if (!this._session || !album.coverUrl) {
             return null;
         }

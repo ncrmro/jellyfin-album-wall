@@ -53,7 +53,9 @@ if (compiler) {
     });
     console.log(`[build] Compiled GSettings schema with ${compiler}`);
 } else {
-    console.warn('[build] Warning: glib-compile-schemas not found; install glib dev tools to compile schemas.');
+    console.warn(
+        '[build] Warning: glib-compile-schemas not found; install glib dev tools to compile schemas.',
+    );
 }
 
 console.log(`[build] Built GNOME Shell extension in ${distDir}`);

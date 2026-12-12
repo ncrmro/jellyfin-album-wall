@@ -1,11 +1,10 @@
 import {describe, expect, it} from 'vitest';
-
-import type {AlbumItem} from '../src/core/types.js';
 import {
     findMatchingPlayingAlbumId,
     parseMprisMetadata,
     selectPreferredMprisBus,
 } from '../src/core/mprisParser.js';
+import type {AlbumItem} from '../src/core/types.js';
 
 const sampleAlbums: AlbumItem[] = [
     {

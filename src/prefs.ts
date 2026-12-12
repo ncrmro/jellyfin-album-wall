@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
@@ -26,7 +28,8 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
         // --- Jellyfin Library ---
         const jellyfinGroup = new Adw.PreferencesGroup({
             title: 'Jellyfin Server',
-            description: 'Configure your Jellyfin server connection while unlocked. Cached covers are shared with the lock screen.',
+            description:
+                'Configure your Jellyfin server connection while unlocked. Cached covers are shared with the lock screen.',
         });
         page.add(jellyfinGroup);
 
@@ -34,7 +37,12 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
             title: 'Server URL',
             text: settings.get_string(SETTINGS_KEYS.SERVER_URL),
         });
-        settings.bind(SETTINGS_KEYS.SERVER_URL, serverUrlRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind(
+            SETTINGS_KEYS.SERVER_URL,
+            serverUrlRow,
+            'text',
+            Gio.SettingsBindFlags.DEFAULT,
+        );
         jellyfinGroup.add(serverUrlRow);
 
         const userIdRow = new Adw.EntryRow({
@@ -55,7 +63,12 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
             title: 'Music Library ID (Optional)',
             text: settings.get_string(SETTINGS_KEYS.LIBRARY_ID),
         });
-        settings.bind(SETTINGS_KEYS.LIBRARY_ID, libraryIdRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind(
+            SETTINGS_KEYS.LIBRARY_ID,
+            libraryIdRow,
+            'text',
+            Gio.SettingsBindFlags.DEFAULT,
+        );
         jellyfinGroup.add(libraryIdRow);
 
         const maxAlbumsRow = new Adw.SpinRow({
@@ -69,13 +82,19 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
                 value: settings.get_int(SETTINGS_KEYS.MAX_ALBUMS),
             }),
         });
-        settings.bind(SETTINGS_KEYS.MAX_ALBUMS, maxAlbumsRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind(
+            SETTINGS_KEYS.MAX_ALBUMS,
+            maxAlbumsRow,
+            'value',
+            Gio.SettingsBindFlags.DEFAULT,
+        );
         jellyfinGroup.add(maxAlbumsRow);
 
         // --- Gelly & MPRIS ---
         const playbackGroup = new Adw.PreferencesGroup({
             title: 'Gelly Playback & MPRIS',
-            description: 'Keep Gelly running and signed into Jellyfin so --play-album starts playback without raising the window.',
+            description:
+                'Keep Gelly running and signed into Jellyfin so --play-album starts playback without raising the window.',
         });
         page.add(playbackGroup);
 
@@ -84,7 +103,10 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
             model: Gtk.StringList.new(GELLY_MODE_LABELS),
         });
         const currentMode = settings.get_string(SETTINGS_KEYS.GELLY_MODE);
-        const modeIdx = Math.max(0, GELLY_MODES.indexOf(currentMode as (typeof GELLY_MODES)[number]));
+        const modeIdx = Math.max(
+            0,
+            GELLY_MODES.indexOf(currentMode as (typeof GELLY_MODES)[number]),
+        );
         modeRow.set_selected(modeIdx);
         modeRow.connect('notify::selected', () => {
             const selected = GELLY_MODES[modeRow.selected] ?? 'native';
@@ -96,7 +118,12 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
             title: 'Flatpak Application ID',
             text: settings.get_string(SETTINGS_KEYS.FLATPAK_APP_ID),
         });
-        settings.bind(SETTINGS_KEYS.FLATPAK_APP_ID, flatpakIdRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind(
+            SETTINGS_KEYS.FLATPAK_APP_ID,
+            flatpakIdRow,
+            'text',
+            Gio.SettingsBindFlags.DEFAULT,
+        );
         playbackGroup.add(flatpakIdRow);
 
         const customCmdRow = new Adw.EntryRow({
@@ -213,7 +240,12 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
                 value: settings.get_double(SETTINGS_KEYS.WALL_OPACITY),
             }),
         });
-        settings.bind(SETTINGS_KEYS.WALL_OPACITY, opacityRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind(
+            SETTINGS_KEYS.WALL_OPACITY,
+            opacityRow,
+            'value',
+            Gio.SettingsBindFlags.DEFAULT,
+        );
         layoutGroup.add(opacityRow);
 
         const intervalRow = new Adw.SpinRow({

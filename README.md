@@ -41,6 +41,7 @@ flowchart TD
 
 ```bash
 pnpm install
+pnpm check
 pnpm typecheck
 pnpm test
 pnpm build
@@ -64,9 +65,13 @@ pnpm install:local
 Then restart your GNOME session (log out/in on Wayland), enable the extension, and open preferences:
 
 ```bash
-gnome-extensions enable jellyfin-album-wall@ncrmro.dev
-gnome-extensions prefs jellyfin-album-wall@ncrmro.dev
+gnome-extensions enable jellyfin-album-wall@ncrmro.com
+gnome-extensions prefs jellyfin-album-wall@ncrmro.com
 ```
+
+## License
+
+Licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`), compatible with GNOME Shell's `GPL-2.0-or-later` license.
 
 ## Notes & Limitations
 

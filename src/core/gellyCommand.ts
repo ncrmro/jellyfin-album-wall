@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import type {GellyInstallMode} from './types.js';
 
 export interface GellyCommandOptions {
@@ -19,10 +21,7 @@ export function sanitizeAlbumId(albumId: string): string {
     return trimmed;
 }
 
-export function buildGellyPlayAlbumArgv(
-    albumId: string,
-    options: GellyCommandOptions,
-): string[] {
+export function buildGellyPlayAlbumArgv(albumId: string, options: GellyCommandOptions): string[] {
     const cleanId = sanitizeAlbumId(albumId);
     const playArg = `--play-album=${cleanId}`;
 

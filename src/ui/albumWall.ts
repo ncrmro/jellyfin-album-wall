@@ -1,14 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import type {
-    AlbumItem,
-    ExtensionConfig,
-    PlaybackState,
-    WallSurfaceMode,
-} from '../core/types.js';
+import type {AlbumItem, ExtensionConfig, PlaybackState, WallSurfaceMode} from '../core/types.js';
 import {
     computeGridGeometry,
     pickInitialTileAlbums,
@@ -51,7 +48,10 @@ export const AlbumWall = GObject.registerClass(
             callbacks: AlbumWallCallbacks,
         ) {
             super({
-                style_class: mode === 'unlock-dialog' ? 'jaw-wall jaw-wall-lock' : 'jaw-wall jaw-wall-desktop',
+                style_class:
+                    mode === 'unlock-dialog'
+                        ? 'jaw-wall jaw-wall-lock'
+                        : 'jaw-wall jaw-wall-desktop',
                 reactive: false,
                 clip_to_allocation: true,
                 width,
@@ -186,16 +186,19 @@ export const AlbumWall = GObject.registerClass(
                 if (playback.status === 'Stopped' || !playback.title) {
                     this._nowPlayingTitle.set_text('Select an album to play with Gelly');
                     this._nowPlayingSub.set_text(
-                        playback.busName ? 'Gelly ready (stopped)' : 'Start Gelly to sync MPRIS controls',
+                        playback.busName
+                            ? 'Gelly ready (stopped)'
+                            : 'Start Gelly to sync MPRIS controls',
                     );
                     this._playPauseIcon.icon_name = 'media-playback-start-symbolic';
                 } else {
                     this._nowPlayingTitle.set_text(playback.title);
                     const subParts = [playback.artist, playback.album].filter(Boolean);
                     this._nowPlayingSub.set_text(subParts.join(' — ') || playback.status);
-                    this._playPauseIcon.icon_name = playback.status === 'Playing'
-                        ? 'media-playback-pause-symbolic'
-                        : 'media-playback-start-symbolic';
+                    this._playPauseIcon.icon_name =
+                        playback.status === 'Playing'
+                            ? 'media-playback-pause-symbolic'
+                            : 'media-playback-start-symbolic';
                 }
             }
         }
@@ -258,16 +261,20 @@ export const AlbumWall = GObject.registerClass(
             }
             const chosen = pickInitialTileAlbums(this._catalog, this._tiles.length);
             for (let i = 0; i < this._tiles.length; i++) {
-                const tile = this._tiles[i]!;
+                const tile = this._tiles[i];
                 const album = chosen[i];
-                if (!album) {
+                if (!tile || !album) {
                     continue;
                 }
                 this._assignAlbumToTile(tile, album, 0);
             }
         }
 
-        private _assignAlbumToTile(tile: AlbumTileInstance, album: AlbumItem, crossfadeMs: number): void {
+        private _assignAlbumToTile(
+            tile: AlbumTileInstance,
+            album: AlbumItem,
+            crossfadeMs: number,
+        ): void {
             tile.setAlbum(album, album.cachedCoverPath, crossfadeMs);
             tile.setPlaying(Boolean(this._playingAlbumId && album.id === this._playingAlbumId));
 
@@ -287,19 +294,15 @@ export const AlbumWall = GObject.registerClass(
             const jitterFactor = 0.65 + Math.random() * 0.7;
             const delayMs = Math.max(750, Math.round(baseMs * jitterFactor));
 
-            this._rotationSourceId = GLib.timeout_add(
-                GLib.PRIORITY_DEFAULT,
-                delayMs,
-                () => {
-                    this._rotationSourceId = 0;
-                    if (this._destroyed) {
-                        return GLib.SOURCE_REMOVE;
-                    }
-                    this._rotateOneTile();
-                    this._restartRotationTimer();
+            this._rotationSourceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delayMs, () => {
+                this._rotationSourceId = 0;
+                if (this._destroyed) {
                     return GLib.SOURCE_REMOVE;
-                },
-            );
+                }
+                this._rotateOneTile();
+                this._restartRotationTimer();
+                return GLib.SOURCE_REMOVE;
+            });
         }
 
         private _rotateOneTile(): void {

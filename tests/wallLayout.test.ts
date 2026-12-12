@@ -36,11 +36,11 @@ describe('wallLayout', () => {
         expect(initial).toHaveLength(3);
 
         const hovered = new Set<number>([0]);
-        const playingId = initial[1]!.id;
+        const playingId = initial[1]?.id ?? null;
 
         const next = pickNextTileRotation(catalog, initial, hovered, playingId, () => 0.5);
         expect(next).not.toBeNull();
-        expect(next!.slotIndex).toBe(2);
-        expect(initial.map(a => a.id)).not.toContain(next!.nextAlbum.id);
+        expect(next?.slotIndex).toBe(2);
+        expect(initial.map(a => a.id)).not.toContain(next?.nextAlbum.id);
     });
 });

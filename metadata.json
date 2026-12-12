@@ -1,11 +1,10 @@
 {
-  "uuid": "jellyfin-album-wall@ncrmro.dev",
+  "uuid": "jellyfin-album-wall@ncrmro.com",
   "name": "Jellyfin Album Wall",
   "description": "Rotating, clickable Jellyfin album cover wall on the desktop and lock screen, using Gelly for playback and MPRIS for state synchronization.",
   "shell-version": ["49", "50", "51"],
   "session-modes": ["user", "unlock-dialog"],
   "settings-schema": "org.gnome.shell.extensions.jellyfin-album-wall",
-  "gettext-domain": "jellyfin-album-wall@ncrmro.dev",
-  "url": "https://github.com/ncrmro/experiments",
-  "version": 1
+  "gettext-domain": "jellyfin-album-wall@ncrmro.com",
+  "url": "https://github.com/ncrmro/jellyfin-album-wall"
 }

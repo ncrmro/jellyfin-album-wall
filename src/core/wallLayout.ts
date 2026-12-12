@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import type {AlbumItem, GridGeometry} from './types.js';
 
 export interface GridBounds {
@@ -67,9 +69,12 @@ export function shuffleCopy<T>(items: readonly T[], rng: () => number = Math.ran
     const copy = [...items];
     for (let i = copy.length - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
-        const tmp = copy[i]!;
-        copy[i] = copy[j]!;
-        copy[j] = tmp;
+        const current = copy[i];
+        const target = copy[j];
+        if (current !== undefined && target !== undefined) {
+            copy[i] = target;
+            copy[j] = current;
+        }
     }
     return copy;
 }
@@ -85,7 +90,10 @@ export function pickInitialTileAlbums(
     const shuffled = shuffleCopy(catalog, rng);
     const result: AlbumItem[] = [];
     for (let i = 0; i < slotCount; i++) {
-        result.push(shuffled[i % shuffled.length]!);
+        const item = shuffled[i % shuffled.length];
+        if (item) {
+            result.push(item);
+        }
     }
     return result;
 }
@@ -122,7 +130,10 @@ export function pickNextTileRotation(
         return null;
     }
 
-    const slotIndex = eligibleSlots[Math.floor(rng() * eligibleSlots.length)]!;
+    const slotIndex = eligibleSlots[Math.floor(rng() * eligibleSlots.length)];
+    if (slotIndex === undefined) {
+        return null;
+    }
     const currentAlbum = currentSlots[slotIndex];
 
     const visibleIds = new Set<string>();
@@ -133,14 +144,14 @@ export function pickNextTileRotation(
     }
 
     const offscreenCandidates = catalog.filter(item => !visibleIds.has(item.id));
-    const pool = offscreenCandidates.length > 0
-        ? offscreenCandidates
-        : catalog.filter(item => item.id !== currentAlbum?.id);
+    const pool =
+        offscreenCandidates.length > 0
+            ? offscreenCandidates
+            : catalog.filter(item => item.id !== currentAlbum?.id);
 
-    if (pool.length === 0) {
+    const nextAlbum = pool[Math.floor(rng() * pool.length)];
+    if (!nextAlbum) {
         return null;
     }
-
-    const nextAlbum = pool[Math.floor(rng() * pool.length)]!;
     return {slotIndex, nextAlbum};
 }

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 export type GellyInstallMode = 'native' | 'flatpak' | 'custom';
 
 export type WallSurfaceMode = 'desktop' | 'unlock-dialog';

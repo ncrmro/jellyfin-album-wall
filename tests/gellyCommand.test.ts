@@ -1,9 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {
-    buildGellyPlayAlbumArgv,
-    DEFAULT_GELLY_FLATPAK_ID,
-} from '../src/core/gellyCommand.js';
+import {buildGellyPlayAlbumArgv, DEFAULT_GELLY_FLATPAK_ID} from '../src/core/gellyCommand.js';
 
 describe('gellyCommand', () => {
     it('builds native gelly --play-album argv', () => {
