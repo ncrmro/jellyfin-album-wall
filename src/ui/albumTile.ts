@@ -163,25 +163,46 @@ export const AlbumTile = GObject.registerClass(
             const nextStyle = coverStyleForPath(coverPath, Math.round(this.width));
 
             if (transitionMs > 0 && hadPrevious) {
-                const half = Math.max(120, Math.floor(transitionMs / 2));
+                const half = Math.max(140, Math.floor(transitionMs / 2));
+                const verticalFlip = Math.random() < 0.35;
                 this.remove_all_transitions();
+                this.rotation_angle_x = 0;
                 this.rotation_angle_y = 0;
-                this.ease({
-                    rotationAngleY: 90,
-                    duration: half,
-                    mode: Clutter.AnimationMode.EASE_IN_QUAD,
-                    onComplete: () => {
-                        this._coverLayer.set_style(nextStyle);
-                        this.rotation_angle_y = -90;
-                        this.ease({
-                            rotationAngleY: 0,
-                            duration: half,
-                            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-                        });
-                    },
-                });
+
+                if (verticalFlip) {
+                    this.ease({
+                        rotationAngleX: 90,
+                        duration: half,
+                        mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                        onComplete: () => {
+                            this._coverLayer.set_style(nextStyle);
+                            this.rotation_angle_x = -90;
+                            this.ease({
+                                rotationAngleX: 0,
+                                duration: half,
+                                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                            });
+                        },
+                    });
+                } else {
+                    this.ease({
+                        rotationAngleY: 90,
+                        duration: half,
+                        mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                        onComplete: () => {
+                            this._coverLayer.set_style(nextStyle);
+                            this.rotation_angle_y = -90;
+                            this.ease({
+                                rotationAngleY: 0,
+                                duration: half,
+                                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                            });
+                        },
+                    });
+                }
             } else {
                 this._coverLayer.set_style(nextStyle);
+                this.rotation_angle_x = 0;
                 this.rotation_angle_y = 0;
             }
         }

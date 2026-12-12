@@ -196,12 +196,17 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
     private _maybeScheduleDevScreenshot(): void {
         const outputPath = GLib.getenv('JAW_DEV_SCREENSHOT');
-        if (!outputPath) {
+        const hideOverview = GLib.getenv('JAW_DEV_HIDE_OVERVIEW') === '1';
+        if (!outputPath && !hideOverview) {
             return;
         }
-        this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2200, () => {
+        this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1800, () => {
             if (Main.overview.visible) {
                 Main.overview.hide();
+            }
+            if (!outputPath) {
+                this._devScreenshotTimeoutId = 0;
+                return GLib.SOURCE_REMOVE;
             }
             this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
                 this._devScreenshotTimeoutId = 0;

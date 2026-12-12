@@ -36,6 +36,7 @@ echo ""
 export XDG_DATA_HOME="$SANDBOX_DATA"
 export XDG_CONFIG_HOME="$SANDBOX_CONFIG"
 export XDG_CACHE_HOME="$SANDBOX_CACHE"
+export JAW_DEV_HIDE_OVERVIEW=1
 
 dbus-run-session -- bash -c '
   gsettings set org.gnome.shell welcome-dialog-last-shown-version "99.0" 2>/dev/null || true

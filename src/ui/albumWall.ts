@@ -283,17 +283,21 @@ export const AlbumWall = GObject.registerClass(
 
         private _restartRotationTimer(): void {
             this._clearRotationTimer();
-            const intervalSec = Math.max(1, Math.floor(this._config.rotationIntervalSec));
-            this._rotationSourceId = GLib.timeout_add_seconds(
+            const baseMs = Math.max(1000, Math.floor(this._config.rotationIntervalSec * 1000));
+            const jitterFactor = 0.65 + Math.random() * 0.7;
+            const delayMs = Math.max(750, Math.round(baseMs * jitterFactor));
+
+            this._rotationSourceId = GLib.timeout_add(
                 GLib.PRIORITY_DEFAULT,
-                intervalSec,
+                delayMs,
                 () => {
+                    this._rotationSourceId = 0;
                     if (this._destroyed) {
-                        this._rotationSourceId = 0;
                         return GLib.SOURCE_REMOVE;
                     }
                     this._rotateOneTile();
-                    return GLib.SOURCE_CONTINUE;
+                    this._restartRotationTimer();
+                    return GLib.SOURCE_REMOVE;
                 },
             );
         }
