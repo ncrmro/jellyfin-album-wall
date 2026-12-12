@@ -167,10 +167,11 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
         layoutGroup.add(lockBarSwitch);
 
         const columnsRow = new Adw.SpinRow({
-            title: 'Columns',
+            title: 'Columns (0 = Auto-fill)',
+            subtitle: 'Set to 0 to seamlessly fill the monitor width with square tiles',
             adjustment: new Gtk.Adjustment({
-                lower: 2,
-                upper: 12,
+                lower: 0,
+                upper: 16,
                 step_increment: 1,
                 value: settings.get_int(SETTINGS_KEYS.COLUMNS),
             }),
@@ -181,8 +182,8 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
         const rowsRow = new Adw.SpinRow({
             title: 'Rows',
             adjustment: new Gtk.Adjustment({
-                lower: 1,
-                upper: 8,
+                lower: 2,
+                upper: 10,
                 step_increment: 1,
                 value: settings.get_int(SETTINGS_KEYS.ROWS),
             }),

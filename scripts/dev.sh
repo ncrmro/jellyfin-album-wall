@@ -38,6 +38,7 @@ export XDG_CONFIG_HOME="$SANDBOX_CONFIG"
 export XDG_CACHE_HOME="$SANDBOX_CACHE"
 
 dbus-run-session -- bash -c '
+  gsettings set org.gnome.shell welcome-dialog-last-shown-version "99.0" 2>/dev/null || true
   gnome-shell --devkit --wayland &
   SHELL_PID=$!
 

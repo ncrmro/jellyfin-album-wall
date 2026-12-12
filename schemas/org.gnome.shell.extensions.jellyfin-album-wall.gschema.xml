@@ -68,40 +68,40 @@
       <description>Show a compact MPRIS now-playing and transport bar at the bottom of the lock-screen wall.</description>
     </key>
     <key name="columns" type="i">
-      <default>6</default>
-      <range min="2" max="12"/>
-      <summary>Grid columns</summary>
-      <description>Number of album cover columns in the wall.</description>
+      <default>0</default>
+      <range min="0" max="16"/>
+      <summary>Grid columns (0 = auto-fill width)</summary>
+      <description>Number of album cover columns. Set to 0 to automatically fill the monitor width with square tiles.</description>
     </key>
     <key name="rows" type="i">
-      <default>3</default>
-      <range min="1" max="8"/>
+      <default>5</default>
+      <range min="2" max="10"/>
       <summary>Grid rows</summary>
-      <description>Number of album cover rows in the wall.</description>
+      <description>Number of album cover rows filling the screen height.</description>
     </key>
     <key name="tile-gap-px" type="i">
-      <default>16</default>
+      <default>0</default>
       <range min="0" max="64"/>
       <summary>Tile gap in pixels</summary>
-      <description>Spacing between album cover tiles.</description>
+      <description>Spacing between album cover tiles (0 for seamless Apple mosaic).</description>
     </key>
     <key name="wall-opacity" type="d">
-      <default>0.92</default>
+      <default>1.0</default>
       <range min="0.2" max="1.0"/>
       <summary>Wall opacity</summary>
       <description>Overall opacity of the album wall (0.2 to 1.0).</description>
     </key>
     <key name="rotation-interval-sec" type="i">
-      <default>12</default>
-      <range min="3" max="300"/>
+      <default>4</default>
+      <range min="1" max="300"/>
       <summary>Tile rotation interval (seconds)</summary>
-      <description>How often an unhovered tile crossfades to another album from the catalog.</description>
+      <description>How often an unhovered tile flips to another album from the catalog.</description>
     </key>
     <key name="crossfade-duration-ms" type="i">
-      <default>650</default>
+      <default>550</default>
       <range min="0" max="3000"/>
-      <summary>Crossfade duration (milliseconds)</summary>
-      <description>Animation duration when transitioning a tile to a new album cover.</description>
+      <summary>Transition duration (milliseconds)</summary>
+      <description>Animation duration when flipping a tile to a new album cover.</description>
     </key>
   </schema>
 </schemalist>

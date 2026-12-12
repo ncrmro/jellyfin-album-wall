@@ -53,9 +53,10 @@ export const AlbumWall = GObject.registerClass(
             super({
                 style_class: mode === 'unlock-dialog' ? 'jaw-wall jaw-wall-lock' : 'jaw-wall jaw-wall-desktop',
                 reactive: false,
+                clip_to_allocation: true,
                 width,
                 height,
-                opacity: Math.round(Math.max(0.15, Math.min(1, config.wallOpacity)) * 255),
+                opacity: Math.round(Math.max(0.2, Math.min(1, config.wallOpacity)) * 255),
             });
 
             this._mode = mode;
@@ -218,9 +219,9 @@ export const AlbumWall = GObject.registerClass(
                 {
                     width: this.width,
                     height: this.height,
-                    paddingX: 36,
-                    paddingTop: this._mode === 'unlock-dialog' ? 72 : 52,
-                    paddingBottom: this._mode === 'unlock-dialog' && this._nowPlayingBar ? 104 : 44,
+                    paddingX: 0,
+                    paddingTop: 0,
+                    paddingBottom: 0,
                 },
                 this._config.columns,
                 this._config.rows,
@@ -282,7 +283,7 @@ export const AlbumWall = GObject.registerClass(
 
         private _restartRotationTimer(): void {
             this._clearRotationTimer();
-            const intervalSec = Math.max(3, Math.floor(this._config.rotationIntervalSec));
+            const intervalSec = Math.max(1, Math.floor(this._config.rotationIntervalSec));
             this._rotationSourceId = GLib.timeout_add_seconds(
                 GLib.PRIORITY_DEFAULT,
                 intervalSec,

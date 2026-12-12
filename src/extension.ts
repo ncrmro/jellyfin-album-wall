@@ -1,4 +1,6 @@
-import type Gio from 'gi://Gio';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -28,6 +30,7 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
     private _catalog: AlbumItem[] = [];
     private _lastRequestedAlbumId: string | null = null;
+    private _devScreenshotTimeoutId = 0;
 
     override enable(): void {
         this._settings = this.getSettings();
@@ -65,9 +68,14 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
         this._syncSurfaceForSessionMode();
         void this._refreshCatalog();
+        this._maybeScheduleDevScreenshot();
     }
 
     override disable(): void {
+        if (this._devScreenshotTimeoutId) {
+            GLib.Source.remove(this._devScreenshotTimeoutId);
+            this._devScreenshotTimeoutId = 0;
+        }
         if (this._sessionModeSignalId) {
             Main.sessionMode.disconnect(this._sessionModeSignalId);
             this._sessionModeSignalId = 0;
@@ -184,5 +192,38 @@ export default class JellyfinAlbumWallExtension extends Extension {
             this._lastRequestedAlbumId = null;
         }
         this._surfaces?.setPlayingState(state, matchedId);
+    }
+
+    private _maybeScheduleDevScreenshot(): void {
+        const outputPath = GLib.getenv('JAW_DEV_SCREENSHOT');
+        if (!outputPath) {
+            return;
+        }
+        this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1200, () => {
+            if (Main.overview.visible) {
+                Main.overview.hide();
+            }
+            this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 700, () => {
+                this._devScreenshotTimeoutId = 0;
+                try {
+                    const file = Gio.File.new_for_path(outputPath);
+                    const stream = file.replace(null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+                    const shooter = new Shell.Screenshot();
+                    shooter.screenshot(false, stream, (src, res) => {
+                        try {
+                            src?.screenshot_finish(res);
+                            stream.close(null);
+                            console.log(`[jellyfin-album-wall] Saved dev screenshot to ${outputPath}`);
+                        } catch (err) {
+                            console.warn(`[jellyfin-album-wall] Dev screenshot failed: ${err}`);
+                        }
+                    });
+                } catch (err) {
+                    console.warn(`[jellyfin-album-wall] Could not start dev screenshot: ${err}`);
+                }
+                return GLib.SOURCE_REMOVE;
+            });
+            return GLib.SOURCE_REMOVE;
+        });
     }
 }

@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
+import Graphene from 'gi://Graphene';
 import St from 'gi://St';
 
 import type {AlbumItem} from '../core/types.js';
@@ -21,8 +22,7 @@ export const AlbumTile = GObject.registerClass(
         private _callbacks: AlbumTileCallbacks;
 
         private _stack: St.Widget;
-        private _backCover: St.Widget;
-        private _frontCover: St.Widget;
+        private _coverLayer: St.Widget;
         private _hoverOverlay: St.BoxLayout;
         private _playBadge: St.Icon;
         private _titleLabel: St.Label;
@@ -37,6 +37,7 @@ export const AlbumTile = GObject.registerClass(
                 track_hover: true,
                 width: tileSize,
                 height: tileSize,
+                pivot_point: new Graphene.Point({x: 0.5, y: 0.5}),
             });
 
             this._callbacks = callbacks;
@@ -50,18 +51,12 @@ export const AlbumTile = GObject.registerClass(
             });
             this.set_child(this._stack);
 
-            this._backCover = new St.Widget({
+            this._coverLayer = new St.Widget({
                 style_class: 'jaw-tile-cover',
                 x_expand: true,
                 y_expand: true,
             });
-            this._frontCover = new St.Widget({
-                style_class: 'jaw-tile-cover',
-                x_expand: true,
-                y_expand: true,
-            });
-            this._stack.add_child(this._backCover);
-            this._stack.add_child(this._frontCover);
+            this._stack.add_child(this._coverLayer);
 
             this._playingBadge = new St.BoxLayout({
                 style_class: 'jaw-playing-badge',
@@ -72,7 +67,7 @@ export const AlbumTile = GObject.registerClass(
             this._playingBadge.add_child(
                 new St.Icon({
                     icon_name: 'audio-volume-high-symbolic',
-                    icon_size: 14,
+                    icon_size: 13,
                 }),
             );
             this._stack.add_child(this._playingBadge);
@@ -96,7 +91,7 @@ export const AlbumTile = GObject.registerClass(
             this._playBadge = new St.Icon({
                 style_class: 'jaw-play-icon',
                 icon_name: 'media-playback-start-symbolic',
-                icon_size: 28,
+                icon_size: Math.max(24, Math.min(40, Math.floor(tileSize * 0.18))),
             });
             playWrap.add_child(this._playBadge);
             this._hoverOverlay.add_child(playWrap);
@@ -129,7 +124,7 @@ export const AlbumTile = GObject.registerClass(
                 this._callbacks.onHoverChanged(hovered);
                 this._hoverOverlay.ease({
                     opacity: hovered ? 255 : 0,
-                    duration: 180,
+                    duration: 160,
                     mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                 });
             });
@@ -154,8 +149,8 @@ export const AlbumTile = GObject.registerClass(
             this._stack.set_size(tileSize, tileSize);
         }
 
-        setAlbum(album: AlbumItem, coverPath: string | null, crossfadeMs: number): void {
-            const previousStyle = this._frontCover.get_style();
+        setAlbum(album: AlbumItem, coverPath: string | null, transitionMs: number): void {
+            const hadPrevious = Boolean(this._album);
             this._album = album;
             this._titleLabel.set_text(album.name);
             this._artistLabel.set_text(album.artist);
@@ -164,19 +159,27 @@ export const AlbumTile = GObject.registerClass(
                 ? `background-image: url("file://${escapeCssUrl(coverPath)}"); background-size: cover; background-position: center;`
                 : '';
 
-            if (crossfadeMs > 0 && previousStyle) {
-                this._backCover.set_style(previousStyle);
-                this._frontCover.set_style(nextStyle);
-                this._frontCover.set_opacity(0);
-                this._frontCover.ease({
-                    opacity: 255,
-                    duration: crossfadeMs,
-                    mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD,
+            if (transitionMs > 0 && hadPrevious) {
+                const half = Math.max(120, Math.floor(transitionMs / 2));
+                this.remove_all_transitions();
+                this.rotation_angle_y = 0;
+                this.ease({
+                    rotationAngleY: 90,
+                    duration: half,
+                    mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                    onComplete: () => {
+                        this._coverLayer.set_style(nextStyle);
+                        this.rotation_angle_y = -90;
+                        this.ease({
+                            rotationAngleY: 0,
+                            duration: half,
+                            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                        });
+                    },
                 });
             } else {
-                this._frontCover.set_style(nextStyle);
-                this._frontCover.set_opacity(255);
-                this._backCover.set_style(nextStyle);
+                this._coverLayer.set_style(nextStyle);
+                this.rotation_angle_y = 0;
             }
         }
 
@@ -185,13 +188,7 @@ export const AlbumTile = GObject.registerClass(
                 return;
             }
             const nextStyle = `background-image: url("file://${escapeCssUrl(coverPath)}"); background-size: cover; background-position: center;`;
-            this._frontCover.set_style(nextStyle);
-            this._frontCover.set_opacity(0);
-            this._frontCover.ease({
-                opacity: 255,
-                duration: 280,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            });
+            this._coverLayer.set_style(nextStyle);
         }
 
         setPlaying(isPlaying: boolean): void {

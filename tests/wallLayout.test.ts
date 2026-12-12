@@ -20,20 +20,14 @@ function makeAlbums(count: number): AlbumItem[] {
 }
 
 describe('wallLayout', () => {
-    it('computes centered square tile geometry within monitor bounds', () => {
-        const geom = computeGridGeometry(
-            {width: 1920, height: 1080, paddingX: 40, paddingTop: 60, paddingBottom: 60},
-            6,
-            3,
-            16,
-        );
-        expect(geom.columns).toBe(6);
-        expect(geom.rows).toBe(3);
-        expect(geom.tileSize).toBeGreaterThan(200);
-        expect(geom.originX).toBeGreaterThanOrEqual(40);
-        expect(geom.originY).toBeGreaterThanOrEqual(60);
-        expect(geom.originX + geom.totalWidth).toBeLessThanOrEqual(1920);
-        expect(geom.originY + geom.totalHeight).toBeLessThanOrEqual(1080);
+    it('computes full-bleed row-driven Apple mosaic when columns=0', () => {
+        const geom = computeGridGeometry({width: 1920, height: 1080}, 0, 5, 0);
+        expect(geom.rows).toBe(5);
+        expect(geom.tileSize).toBe(216);
+        expect(geom.columns).toBe(9);
+        expect(geom.totalWidth).toBeGreaterThanOrEqual(1920);
+        expect(geom.totalHeight).toBeGreaterThanOrEqual(1080);
+        expect(geom.originX).toBeLessThanOrEqual(0);
     });
 
     it('fills initial slots and skips hovered or currently playing tiles during rotation', () => {
@@ -47,7 +41,6 @@ describe('wallLayout', () => {
         const next = pickNextTileRotation(catalog, initial, hovered, playingId, () => 0.5);
         expect(next).not.toBeNull();
         expect(next!.slotIndex).toBe(2);
-        // Should prefer an album not already visible on screen
         expect(initial.map(a => a.id)).not.toContain(next!.nextAlbum.id);
     });
 });

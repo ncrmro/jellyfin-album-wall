@@ -8,26 +8,42 @@ export interface GridBounds {
     paddingBottom?: number;
 }
 
+/**
+ * Computes a full-bleed Apple iTunes Artwork style square mosaic.
+ *
+ * When `requestedColumns <= 0` (the default), tile size is derived from `requestedRows`
+ * and enough columns are generated to cover 100% of the monitor width edge-to-edge
+ * (centered, bleeding slightly past the edges when the aspect ratio isn't an exact multiple).
+ */
 export function computeGridGeometry(
     bounds: GridBounds,
     requestedColumns: number,
     requestedRows: number,
     requestedGap: number,
 ): GridGeometry {
-    const columns = Math.max(1, Math.min(12, Math.floor(requestedColumns)));
-    const rows = Math.max(1, Math.min(8, Math.floor(requestedRows)));
+    const rows = Math.max(1, Math.min(10, Math.floor(requestedRows)));
     const gap = Math.max(0, Math.min(64, Math.floor(requestedGap)));
 
-    const padX = Math.max(0, bounds.paddingX ?? 32);
-    const padTop = Math.max(0, bounds.paddingTop ?? 48);
-    const padBottom = Math.max(0, bounds.paddingBottom ?? 48);
+    const padX = Math.max(0, bounds.paddingX ?? 0);
+    const padTop = Math.max(0, bounds.paddingTop ?? 0);
+    const padBottom = Math.max(0, bounds.paddingBottom ?? 0);
 
     const availW = Math.max(64, bounds.width - padX * 2);
     const availH = Math.max(64, bounds.height - padTop - padBottom);
 
-    const maxTileW = Math.floor((availW - gap * (columns - 1)) / columns);
-    const maxTileH = Math.floor((availH - gap * (rows - 1)) / rows);
-    const tileSize = Math.max(48, Math.min(maxTileW, maxTileH));
+    let columns: number;
+    let tileSize: number;
+
+    if (requestedColumns <= 0) {
+        // Row-driven full-bleed mosaic (Apple iTunes Artwork default)
+        tileSize = Math.max(48, Math.ceil((availH - gap * (rows - 1)) / rows));
+        columns = Math.max(1, Math.ceil((availW + gap) / (tileSize + gap)));
+    } else {
+        columns = Math.max(1, Math.min(16, Math.floor(requestedColumns)));
+        const coverTileW = Math.ceil((availW - gap * (columns - 1)) / columns);
+        const coverTileH = Math.ceil((availH - gap * (rows - 1)) / rows);
+        tileSize = Math.max(48, Math.max(coverTileW, coverTileH));
+    }
 
     const totalWidth = tileSize * columns + gap * (columns - 1);
     const totalHeight = tileSize * rows + gap * (rows - 1);
