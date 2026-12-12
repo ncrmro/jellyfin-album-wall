@@ -139,6 +139,12 @@ export class JellyfinClient {
     }
 
     private _resolveExistingCoverPath(album: AlbumItem): string | null {
+        if (album.cachedCoverPath) {
+            const explicitFile = Gio.File.new_for_path(album.cachedCoverPath);
+            if (explicitFile.query_exists(null)) {
+                return album.cachedCoverPath;
+            }
+        }
         const targetPath = GLib.build_filenamev([
             this._cacheDirPath,
             buildCacheFileName(album.id, album.primaryImageTag),

@@ -132,8 +132,9 @@ export default class JellyfinAlbumWallExtension extends Extension {
             return;
         }
         if (!this._jellyfin.isConfigured(this._config)) {
-            this._catalog = [];
-            this._surfaces?.setCatalog([]);
+            if (this._catalog.length === 0) {
+                this._surfaces?.setCatalog([]);
+            }
             return;
         }
 

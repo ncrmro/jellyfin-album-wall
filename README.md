@@ -47,13 +47,15 @@ pnpm build
 pnpm pack:ext
 ```
 
-For fast local iteration without logging out, run the nested GNOME Shell devkit:
+For fast local iteration **without touching your real desktop or logging out**, run the isolated nested GNOME Shell devkit:
 
 ```bash
 pnpm dev
 ```
 
-To install into your local GNOME Shell user session:
+`pnpm dev` builds into `.dev-home/` (isolated `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and `XDG_CACHE_HOME`), seeds 24 demo album covers so the grid renders immediately, and leaves your real `~/.local/share/gnome-shell/extensions` and dconf untouched.
+
+To install into your real GNOME Shell user session once ready:
 
 ```bash
 pnpm install:local
