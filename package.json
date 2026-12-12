@@ -6,6 +6,7 @@
   "description": "GNOME Shell extension rendering a rotating, clickable Jellyfin album cover wall on the desktop and lock screen with Gelly playback and MPRIS sync.",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "dev": "bash scripts/dev.sh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "pack:ext": "bash scripts/pack.sh",

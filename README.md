@@ -47,6 +47,12 @@ pnpm build
 pnpm pack:ext
 ```
 
+For fast local iteration without logging out, run the nested GNOME Shell devkit:
+
+```bash
+pnpm dev
+```
+
 To install into your local GNOME Shell user session:
 
 ```bash
