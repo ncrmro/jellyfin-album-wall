@@ -1,12 +1,17 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import Graphene from 'gi://Graphene';
 import St from 'gi://St';
 
 import type {AlbumItem} from '../core/types.js';
 
-function escapeCssUrl(filePath: string): string {
-    return filePath.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+function coverStyleForPath(filePath: string | null): string {
+    if (!filePath) {
+        return '';
+    }
+    const uri = Gio.File.new_for_path(filePath).get_uri().replace(/"/g, '%22');
+    return `background-image: url("${uri}"); background-size: cover; background-position: center;`;
 }
 
 export interface AlbumTileCallbacks {
@@ -155,9 +160,7 @@ export const AlbumTile = GObject.registerClass(
             this._titleLabel.set_text(album.name);
             this._artistLabel.set_text(album.artist);
 
-            const nextStyle = coverPath
-                ? `background-image: url("file://${escapeCssUrl(coverPath)}"); background-size: cover; background-position: center;`
-                : '';
+            const nextStyle = coverStyleForPath(coverPath);
 
             if (transitionMs > 0 && hadPrevious) {
                 const half = Math.max(120, Math.floor(transitionMs / 2));
@@ -187,8 +190,7 @@ export const AlbumTile = GObject.registerClass(
             if (!this._album || this._album.id !== albumId) {
                 return;
             }
-            const nextStyle = `background-image: url("file://${escapeCssUrl(coverPath)}"); background-size: cover; background-position: center;`;
-            this._coverLayer.set_style(nextStyle);
+            this._coverLayer.set_style(coverStyleForPath(coverPath));
         }
 
         setPlaying(isPlaying: boolean): void {

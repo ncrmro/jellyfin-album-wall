@@ -1,11 +1,12 @@
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 
-const cacheDir = process.argv[2];
-if (!cacheDir) {
+const rawCacheDir = process.argv[2];
+if (!rawCacheDir) {
     console.error('Usage: node scripts/seed-demo.mjs <cache-dir>');
     process.exit(1);
 }
+const cacheDir = path.resolve(rawCacheDir);
 
 mkdirSync(cacheDir, {recursive: true});
 
