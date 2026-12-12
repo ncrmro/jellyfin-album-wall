@@ -79,7 +79,7 @@ export const AlbumTile = GObject.registerClass(
 
             this._hoverOverlay = new St.BoxLayout({
                 style_class: 'jaw-tile-overlay',
-                vertical: true,
+                orientation: Clutter.Orientation.VERTICAL,
                 x_expand: true,
                 y_expand: true,
                 x_align: Clutter.ActorAlign.FILL,
@@ -103,7 +103,7 @@ export const AlbumTile = GObject.registerClass(
 
             const metaBox = new St.BoxLayout({
                 style_class: 'jaw-tile-meta',
-                vertical: true,
+                orientation: Clutter.Orientation.VERTICAL,
                 x_expand: true,
             });
             this._titleLabel = new St.Label({

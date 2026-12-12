@@ -88,7 +88,7 @@ export const AlbumWall = GObject.registerClass(
         private _buildNowPlayingBar(width: number, height: number): void {
             const bar = new St.BoxLayout({
                 style_class: 'jaw-lock-bar',
-                vertical: false,
+                orientation: Clutter.Orientation.HORIZONTAL,
                 reactive: true,
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -129,7 +129,7 @@ export const AlbumWall = GObject.registerClass(
 
             const textCol = new St.BoxLayout({
                 style_class: 'jaw-lock-bar-meta',
-                vertical: true,
+                orientation: Clutter.Orientation.VERTICAL,
                 x_expand: true,
             });
             this._nowPlayingTitle = new St.Label({
