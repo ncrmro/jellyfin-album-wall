@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**", "tests/**", "scripts/**", "*.json", "*.ts"]
+    "includes": ["src/**", "tests/**", "scripts/**", "*.json", "*.ts", "*.css"]
   },
   "formatter": {
     "enabled": true,
@@ -27,6 +27,11 @@
       "indentWidth": 2
     }
   },
+  "css": {
+    "formatter": {
+      "indentWidth": 4
+    }
+  },
   "linter": {
     "enabled": true,
     "rules": {
@@ -37,10 +42,67 @@
           "options": {
             "maxAllowedComplexity": 15
           }
+        },
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": {
+            "maxLines": 75,
+            "skipBlankLines": true
+          }
         }
+      },
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedPrivateClassMembers": "error",
+        "noUnusedVariables": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      },
+      "style": {
+        "useBlockStatements": "error",
+        "useImportType": "error",
+        "useReadonlyClassProperties": "error"
+      },
+      "suspicious": {
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["warn", "error"]
+          }
+        },
+        "noExplicitAny": "error"
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["scripts/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["stylesheet.css"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnknownProperty": {
+              "level": "error",
+              "options": {
+                "ignore": ["spacing"]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "actions": {
       "source": {

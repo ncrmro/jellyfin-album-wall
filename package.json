@@ -20,7 +20,7 @@
     "@biomejs/biome": "^2.6.10",
     "@girs/gnome-shell": "51.0.1",
     "@girs/soup-3.0": "5.6.0",
-    "typescript": "^5.8.3",
-    "vitest": "^3.1.1"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

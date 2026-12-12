@@ -7,7 +7,7 @@ import {AlbumWall, type AlbumWallCallbacks, type AlbumWallInstance} from './albu
 
 export class SurfaceController {
     private _config: ExtensionConfig;
-    private _callbacks: AlbumWallCallbacks;
+    private readonly _callbacks: AlbumWallCallbacks;
     private _catalog: AlbumItem[] = [];
     private _playback: PlaybackState | null = null;
     private _playingAlbumId: string | null = null;

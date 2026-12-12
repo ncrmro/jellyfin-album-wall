@@ -13,7 +13,6 @@
     "skipLibCheck": true,
     "sourceMap": false,
     "declaration": false,
-    "esModuleInterop": false,
     "isolatedModules": true
   },
   "include": ["src/**/*.ts"]

@@ -49,8 +49,8 @@ export type PlaybackStateListener = (state: PlaybackState) => void;
 
 export class MprisController {
     private _playerFilter: string;
-    private _listener: PlaybackStateListener;
-    private _knownBuses = new Set<string>();
+    private readonly _listener: PlaybackStateListener;
+    private readonly _knownBuses = new Set<string>();
     private _activeBusName: string | null = null;
     private _proxy: MprisProxy | null = null;
     private _proxyPropsSignalId = 0;

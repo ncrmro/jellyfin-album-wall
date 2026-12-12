@@ -68,9 +68,9 @@ function writeFileBytesAsync(file: Gio.File, bytes: GLib.Bytes): Promise<void> {
 
 export class JellyfinClient {
     private _session: Soup.Session | null;
-    private _cancellable: Gio.Cancellable;
-    private _cacheDirPath: string;
-    private _inFlightCovers = new Map<string, Promise<string | null>>();
+    private readonly _cancellable: Gio.Cancellable;
+    private readonly _cacheDirPath: string;
+    private readonly _inFlightCovers = new Map<string, Promise<string | null>>();
 
     constructor() {
         this._session = new Soup.Session({timeout: 15});
@@ -195,7 +195,7 @@ export class JellyfinClient {
 
         const cacheKey = `${album.id}:${album.primaryImageTag ?? 'primary'}`;
         const pending = this._inFlightCovers.get(cacheKey);
-        if (pending) {
+        if (pending !== undefined) {
             return pending;
         }
 

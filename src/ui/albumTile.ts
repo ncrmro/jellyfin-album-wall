@@ -26,15 +26,15 @@ export const AlbumTile = GObject.registerClass(
         private _album: AlbumItem | null = null;
         private _isPlaying = false;
         private _isHovered = false;
-        private _callbacks: AlbumTileCallbacks;
+        private readonly _callbacks: AlbumTileCallbacks;
 
-        private _stack: St.Widget;
-        private _coverLayer: St.Widget;
-        private _hoverOverlay: St.BoxLayout;
-        private _playBadge: St.Icon;
-        private _titleLabel: St.Label;
-        private _artistLabel: St.Label;
-        private _playingBadge: St.BoxLayout;
+        private readonly _stack: St.Widget;
+        private readonly _coverLayer: St.Widget;
+        private readonly _hoverOverlay: St.BoxLayout;
+        private readonly _playBadge: St.Icon;
+        private readonly _titleLabel: St.Label;
+        private readonly _artistLabel: St.Label;
+        private readonly _playingBadge: St.BoxLayout;
 
         constructor(tileSize: number, callbacks: AlbumTileCallbacks) {
             super({
@@ -79,47 +79,11 @@ export const AlbumTile = GObject.registerClass(
             );
             this._stack.add_child(this._playingBadge);
 
-            this._hoverOverlay = new St.BoxLayout({
-                style_class: 'jaw-tile-overlay',
-                orientation: Clutter.Orientation.VERTICAL,
-                x_expand: true,
-                y_expand: true,
-                x_align: Clutter.ActorAlign.FILL,
-                y_align: Clutter.ActorAlign.FILL,
-                opacity: 0,
-            });
-
-            const playWrap = new St.BoxLayout({
-                x_expand: true,
-                y_expand: true,
-                x_align: Clutter.ActorAlign.CENTER,
-                y_align: Clutter.ActorAlign.CENTER,
-            });
-            this._playBadge = new St.Icon({
-                style_class: 'jaw-play-icon',
-                icon_name: 'media-playback-start-symbolic',
-                icon_size: Math.max(24, Math.min(40, Math.floor(tileSize * 0.18))),
-            });
-            playWrap.add_child(this._playBadge);
-            this._hoverOverlay.add_child(playWrap);
-
-            const metaBox = new St.BoxLayout({
-                style_class: 'jaw-tile-meta',
-                orientation: Clutter.Orientation.VERTICAL,
-                x_expand: true,
-            });
-            this._titleLabel = new St.Label({
-                style_class: 'jaw-tile-title',
-                text: '',
-            });
-            this._artistLabel = new St.Label({
-                style_class: 'jaw-tile-artist',
-                text: '',
-            });
-            metaBox.add_child(this._titleLabel);
-            metaBox.add_child(this._artistLabel);
-            this._hoverOverlay.add_child(metaBox);
-
+            const {overlay, playBadge, titleLabel, artistLabel} = this._buildHoverOverlay(tileSize);
+            this._hoverOverlay = overlay;
+            this._playBadge = playBadge;
+            this._titleLabel = titleLabel;
+            this._artistLabel = artistLabel;
             this._stack.add_child(this._hoverOverlay);
 
             this.connect('notify::hover', () => {
@@ -141,6 +105,50 @@ export const AlbumTile = GObject.registerClass(
                     this._callbacks.onSelect(this._album);
                 }
             });
+        }
+
+        private _buildHoverOverlay(tileSize: number): {
+            overlay: St.BoxLayout;
+            playBadge: St.Icon;
+            titleLabel: St.Label;
+            artistLabel: St.Label;
+        } {
+            const overlay = new St.BoxLayout({
+                style_class: 'jaw-tile-overlay',
+                orientation: Clutter.Orientation.VERTICAL,
+                x_expand: true,
+                y_expand: true,
+                x_align: Clutter.ActorAlign.FILL,
+                y_align: Clutter.ActorAlign.FILL,
+                opacity: 0,
+            });
+
+            const playWrap = new St.BoxLayout({
+                x_expand: true,
+                y_expand: true,
+                x_align: Clutter.ActorAlign.CENTER,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            const playBadge = new St.Icon({
+                style_class: 'jaw-play-icon',
+                icon_name: 'media-playback-start-symbolic',
+                icon_size: Math.max(24, Math.min(40, Math.floor(tileSize * 0.18))),
+            });
+            playWrap.add_child(playBadge);
+            overlay.add_child(playWrap);
+
+            const metaBox = new St.BoxLayout({
+                style_class: 'jaw-tile-meta',
+                orientation: Clutter.Orientation.VERTICAL,
+                x_expand: true,
+            });
+            const titleLabel = new St.Label({style_class: 'jaw-tile-title', text: ''});
+            const artistLabel = new St.Label({style_class: 'jaw-tile-artist', text: ''});
+            metaBox.add_child(titleLabel);
+            metaBox.add_child(artistLabel);
+            overlay.add_child(metaBox);
+
+            return {overlay, playBadge, titleLabel, artistLabel};
         }
 
         get album(): AlbumItem | null {

@@ -23,18 +23,18 @@ export interface AlbumWallCallbacks {
 
 export const AlbumWall = GObject.registerClass(
     class AlbumWall extends St.Widget {
-        private _mode: WallSurfaceMode;
+        private readonly _mode: WallSurfaceMode;
         private _config: ExtensionConfig;
-        private _callbacks: AlbumWallCallbacks;
+        private readonly _callbacks: AlbumWallCallbacks;
         private _catalog: AlbumItem[] = [];
         private _tiles: AlbumTileInstance[] = [];
-        private _hoveredSlots = new Set<number>();
+        private readonly _hoveredSlots = new Set<number>();
         private _playingAlbumId: string | null = null;
         private _rotationSourceId = 0;
         private _destroyed = false;
 
-        private _gridContainer: St.Widget;
-        private _statusLabel: St.Label;
+        private readonly _gridContainer: St.Widget;
+        private readonly _statusLabel: St.Label;
         private _nowPlayingBar: St.BoxLayout | null = null;
         private _nowPlayingTitle: St.Label | null = null;
         private _nowPlayingSub: St.Label | null = null;
