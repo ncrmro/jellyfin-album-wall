@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.jellyfin-album-wall" path="/org/gnome/shell/extensions/jellyfin-album-wall/">
+    <key name="server-url" type="s">
+      <default>''</default>
+      <summary>Jellyfin server URL</summary>
+      <description>Base URL of your Jellyfin server (e.g. https://jellyfin.example.com).</description>
+    </key>
+    <key name="api-key" type="s">
+      <default>''</default>
+      <summary>Jellyfin API key</summary>
+      <description>API key or access token used to query your music albums and cover art.</description>
+    </key>
+    <key name="user-id" type="s">
+      <default>''</default>
+      <summary>Jellyfin user ID</summary>
+      <description>Jellyfin user UUID whose music library should be browsed.</description>
+    </key>
+    <key name="library-id" type="s">
+      <default>''</default>
+      <summary>Optional Jellyfin music library ID</summary>
+      <description>Optional ParentId to restrict album browsing to a specific music library.</description>
+    </key>
+    <key name="max-albums" type="i">
+      <default>120</default>
+      <range min="12" max="500"/>
+      <summary>Maximum albums to fetch</summary>
+      <description>Number of random Jellyfin albums cached for wall rotation.</description>
+    </key>
+    <key name="gelly-mode" type="s">
+      <default>'native'</default>
+      <choices>
+        <choice value="native"/>
+        <choice value="flatpak"/>
+        <choice value="custom"/>
+      </choices>
+      <summary>Gelly launch mode</summary>
+      <description>How to invoke Gelly when clicking an album cover.</description>
+    </key>
+    <key name="flatpak-app-id" type="s">
+      <default>'io.m51.Gelly'</default>
+      <summary>Gelly Flatpak application ID</summary>
+      <description>Flatpak application ID used when Gelly launch mode is set to flatpak.</description>
+    </key>
+    <key name="gelly-custom-command" type="s">
+      <default>'gelly --play-album={albumId}'</default>
+      <summary>Custom Gelly command</summary>
+      <description>Custom command template using {albumId} when Gelly launch mode is set to custom.</description>
+    </key>
+    <key name="mpris-player-filter" type="s">
+      <default>'gelly'</default>
+      <summary>Preferred MPRIS player filter</summary>
+      <description>Substring matched against org.mpris.MediaPlayer2.* bus names to prioritize Gelly.</description>
+    </key>
+    <key name="enable-desktop-wall" type="b">
+      <default>true</default>
+      <summary>Enable desktop album wall</summary>
+      <description>Render clickable album covers above the desktop wallpaper and below windows.</description>
+    </key>
+    <key name="enable-lock-screen-wall" type="b">
+      <default>true</default>
+      <summary>Enable lock-screen album wall</summary>
+      <description>Render clickable album covers while the session is locked (unlock-dialog mode).</description>
+    </key>
+    <key name="show-now-playing-bar-on-lock-screen" type="b">
+      <default>true</default>
+      <summary>Show lock-screen playback bar</summary>
+      <description>Show a compact MPRIS now-playing and transport bar at the bottom of the lock-screen wall.</description>
+    </key>
+    <key name="columns" type="i">
+      <default>6</default>
+      <range min="2" max="12"/>
+      <summary>Grid columns</summary>
+      <description>Number of album cover columns in the wall.</description>
+    </key>
+    <key name="rows" type="i">
+      <default>3</default>
+      <range min="1" max="8"/>
+      <summary>Grid rows</summary>
+      <description>Number of album cover rows in the wall.</description>
+    </key>
+    <key name="tile-gap-px" type="i">
+      <default>16</default>
+      <range min="0" max="64"/>
+      <summary>Tile gap in pixels</summary>
+      <description>Spacing between album cover tiles.</description>
+    </key>
+    <key name="wall-opacity" type="d">
+      <default>0.92</default>
+      <range min="0.2" max="1.0"/>
+      <summary>Wall opacity</summary>
+      <description>Overall opacity of the album wall (0.2 to 1.0).</description>
+    </key>
+    <key name="rotation-interval-sec" type="i">
+      <default>12</default>
+      <range min="3" max="300"/>
+      <summary>Tile rotation interval (seconds)</summary>
+      <description>How often an unhovered tile crossfades to another album from the catalog.</description>
+    </key>
+    <key name="crossfade-duration-ms" type="i">
+      <default>650</default>
+      <range min="0" max="3000"/>
+      <summary>Crossfade duration (milliseconds)</summary>
+      <description>Animation duration when transitioning a tile to a new album cover.</description>
+    </key>
+  </schema>
+</schemalist>
