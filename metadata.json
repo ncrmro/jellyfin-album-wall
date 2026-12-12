@@ -6,5 +6,5 @@
   "session-modes": ["user", "unlock-dialog"],
   "settings-schema": "org.gnome.shell.extensions.jellyfin-album-wall",
   "gettext-domain": "jellyfin-album-wall@ncrmro.com",
-  "url": "https://github.com/ncrmro/jellyfin-album-wall"
+  "url": "https://git.ncrmro.com/ncrmro/jellyfin-album-wall"
 }
