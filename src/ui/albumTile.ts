@@ -6,12 +6,12 @@ import St from 'gi://St';
 
 import type {AlbumItem} from '../core/types.js';
 
-function coverStyleForPath(filePath: string | null): string {
+function coverStyleForPath(filePath: string | null, tileSize: number): string {
     if (!filePath) {
         return '';
     }
     const uri = Gio.File.new_for_path(filePath).get_uri().replace(/"/g, '%22');
-    return `background-image: url("${uri}"); background-size: cover; background-position: center;`;
+    return `background-image: url("${uri}"); background-size: ${tileSize}px ${tileSize}px;`;
 }
 
 export interface AlbumTileCallbacks {
@@ -160,7 +160,7 @@ export const AlbumTile = GObject.registerClass(
             this._titleLabel.set_text(album.name);
             this._artistLabel.set_text(album.artist);
 
-            const nextStyle = coverStyleForPath(coverPath);
+            const nextStyle = coverStyleForPath(coverPath, Math.round(this.width));
 
             if (transitionMs > 0 && hadPrevious) {
                 const half = Math.max(120, Math.floor(transitionMs / 2));
@@ -190,7 +190,7 @@ export const AlbumTile = GObject.registerClass(
             if (!this._album || this._album.id !== albumId) {
                 return;
             }
-            this._coverLayer.set_style(coverStyleForPath(coverPath));
+            this._coverLayer.set_style(coverStyleForPath(coverPath, Math.round(this.width)));
         }
 
         setPlaying(isPlaying: boolean): void {

@@ -199,11 +199,11 @@ export default class JellyfinAlbumWallExtension extends Extension {
         if (!outputPath) {
             return;
         }
-        this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1200, () => {
+        this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2200, () => {
             if (Main.overview.visible) {
                 Main.overview.hide();
             }
-            this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 700, () => {
+            this._devScreenshotTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
                 this._devScreenshotTimeoutId = 0;
                 try {
                     const file = Gio.File.new_for_path(outputPath);
