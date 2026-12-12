@@ -1,7 +1,7 @@
 name: Agent
 on:
   issues:
-    types: [opened, reopened, labeled, assigned]
+    types: [opened, reopened, labeled, assigned, unlabeled]
   pull_request_target:
     types: [opened, reopened, synchronize, edited]
   pull_request_review:
@@ -37,7 +37,7 @@ jobs:
     # Review events can select a PR workflow revision. No bot/model/package secret here.
     # Dispatch the protected default-branch entry point, which re-fetches this native event.
     if: ${{ vars.SOFTWARE_FACTORY_ENABLED == 'true' && (github.event_name == 'pull_request_review' || github.event_name == 'status') }}
-    runs-on: runner-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Continue native event on trusted main
         env:
@@ -56,7 +56,7 @@ jobs:
           JS
   agent:
     if: ${{ vars.SOFTWARE_FACTORY_ENABLED == 'true' && (github.event_name != 'pull_request_review' && github.event_name != 'status' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request_target')) }}
-    runs-on: agents-latest-spark
+    runs-on: ubuntu-slim-spark
     timeout-minutes: 60
     concurrency:
       group: agent-${{ github.event.pull_request.number || github.event.issue.number || github.event.inputs.source_run || github.run_id }}
