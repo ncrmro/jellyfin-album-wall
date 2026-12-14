@@ -1,6 +1,6 @@
 # GNOME Jellyfin Album Wall (Experiment)
 
-![Jellyfin Album Wall on GNOME Shell](docs/screenshots/desktop.png)
+![Jellyfin Album Wall on GNOME Shell](docs/screenshots/desktop.jpg)
 
 A TypeScript/GJS GNOME Shell extension (`49`–`51`) that renders a rotating, clickable Jellyfin album cover wall on both the **desktop** (above the wallpaper, below windows) and the **lock screen** (`unlock-dialog` session mode), using [Gelly](https://github.com/Fingel/gelly) to start album playback and **MPRIS** to synchronize playback state and transport controls.
 
