@@ -1,0 +1,44 @@
+name: Release assets
+on:
+  release:
+    types: [published]
+
+jobs:
+  attach-assets:
+    runs-on: runner-latest
+    timeout-minutes: 20
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          github-server-url: https://git.ncrmro.com
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build extension bundle and headless screenshot
+        run: |
+          nix shell \
+            github:NixOS/nixpkgs/0968519e14f7aa7d3e9b389682bd74d2b51c8ce8#nodejs_24 \
+            github:NixOS/nixpkgs/0968519e14f7aa7d3e9b389682bd74d2b51c8ce8#pnpm \
+            github:NixOS/nixpkgs/0968519e14f7aa7d3e9b389682bd74d2b51c8ce8#glib.dev \
+            github:NixOS/nixpkgs/0968519e14f7aa7d3e9b389682bd74d2b51c8ce8#gnome-shell \
+            github:NixOS/nixpkgs/0968519e14f7aa7d3e9b389682bd74d2b51c8ce8#dbus \
+            --command bash -euo pipefail -c '
+              pnpm install --frozen-lockfile
+              pnpm run pack:ext
+              pnpm run screenshot
+            '
+      - name: Upload bundle and screenshot to Forgejo release
+        env:
+          FORGEJO_URL: https://git.ncrmro.com
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          RELEASE_ID=$(curl -fsSL -H "Authorization: token $TOKEN" \
+            "$FORGEJO_URL/api/v1/repos/$REPO/releases/tags/$TAG" | jq -r '.id')
+          for asset in dist-pack/jellyfin-album-wall@ncrmro.com.shell-extension.zip dist-pack/desktop.png; do
+            name="$(basename "$asset")"
+            curl -fsSL -X POST \
+              -H "Authorization: token $TOKEN" \
+              -F "attachment=@$asset" \
+              "$FORGEJO_URL/api/v1/repos/$REPO/releases/$RELEASE_ID/assets?name=$name" >/dev/null
+          done
