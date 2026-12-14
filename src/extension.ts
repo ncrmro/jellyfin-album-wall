@@ -5,9 +5,11 @@ import GLib from 'gi://GLib';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {readExtensionConfig} from './core/config.js';
+import {resolveScreensaverIdleMs, resolveTransitionMs} from './core/idlePolicy.js';
 import {findMatchingPlayingAlbumId} from './core/mprisParser.js';
 import type {AlbumItem, ExtensionConfig, PlaybackState} from './core/types.js';
 import {playAlbumWithGelly} from './services/gellyLauncher.js';
+import {GnomeNativeSettings} from './services/gnomeSettings.js';
 import {isJellyfinConfigured, JellyfinClient} from './services/jellyfinClient.js';
 import {MprisController} from './services/mprisController.js';
 import {SurfaceController} from './ui/surfaceController.js';
@@ -24,6 +26,7 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
     private _jellyfin: JellyfinClient | null = null;
     private _mpris: MprisController | null = null;
+    private _nativeSettings: GnomeNativeSettings | null = null;
     private _surfaces: SurfaceController | null = null;
 
     private _catalog: AlbumItem[] = [];
@@ -31,13 +34,15 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
     override enable(): void {
         this._settings = this.getSettings();
-        this._config = readExtensionConfig(this._settings);
+        this._nativeSettings = new GnomeNativeSettings(() => this._onSettingsChanged());
+        const {config, idleDelayMs} = this._resolveEffectiveConfig(this._settings);
+        this._config = config;
 
         this._jellyfin = new JellyfinClient();
         this._mpris = new MprisController(this._config.mprisPlayerFilter, state =>
             this._onPlaybackStateChanged(state),
         );
-        this._surfaces = new SurfaceController(this._config, {
+        this._surfaces = new SurfaceController(this._config, idleDelayMs, {
             onSelectAlbum: album => this._playAlbum(album),
             onRequestCover: album =>
                 this._jellyfin && this._config
@@ -87,6 +92,8 @@ export default class JellyfinAlbumWallExtension extends Extension {
 
         this._surfaces?.destroy();
         this._surfaces = null;
+        this._nativeSettings?.destroy();
+        this._nativeSettings = null;
         this._mpris?.destroy();
         this._mpris = null;
         this._jellyfin?.destroy();
@@ -98,10 +105,30 @@ export default class JellyfinAlbumWallExtension extends Extension {
         this._lastRequestedAlbumId = null;
     }
 
+    private _resolveEffectiveConfig(settings: Gio.Settings): {
+        config: ExtensionConfig;
+        idleDelayMs: number | null;
+    } {
+        const raw = readExtensionConfig(settings);
+        const native = this._nativeSettings?.read() ?? {
+            sessionIdleDelaySec: 300,
+            screensaverIdleEnabled: true,
+            enableAnimations: true,
+        };
+        return {
+            config: {
+                ...raw,
+                crossfadeDurationMs: resolveTransitionMs(
+                    raw.crossfadeDurationMs,
+                    native.enableAnimations,
+                ),
+            },
+            idleDelayMs: resolveScreensaverIdleMs(raw, native),
+        };
+    }
+
     private _syncSessionMode(): void {
-        this._surfaces?.syncMode(
-            Main.sessionMode.currentMode === 'unlock-dialog' ? 'unlock-dialog' : 'desktop',
-        );
+        this._surfaces?.syncSessionMode(Main.sessionMode.currentMode === 'unlock-dialog');
     }
 
     private _onSettingsChanged(): void {
@@ -109,11 +136,11 @@ export default class JellyfinAlbumWallExtension extends Extension {
             return;
         }
         const prev = this._config;
-        const next = readExtensionConfig(this._settings);
+        const {config: next, idleDelayMs} = this._resolveEffectiveConfig(this._settings);
         this._config = next;
 
         this._mpris?.setPlayerFilter(next.mprisPlayerFilter);
-        this._surfaces?.updateConfig(next);
+        this._surfaces?.updateConfig(next, idleDelayMs);
         if (!prev || CATALOG_KEYS.some(key => prev[key] !== next[key])) {
             void this._refreshCatalog();
         }

@@ -22,6 +22,8 @@ export function readExtensionConfig(settings: Gio.Settings): ExtensionConfig {
         gellyCustomCommand: str('gelly-custom-command'),
         flatpakAppId: str('flatpak-app-id'),
         enableDesktopWall: bool('enable-desktop-wall'),
+        enableIdleScreensaver: bool('enable-idle-screensaver'),
+        screensaverIdleSeconds: int('screensaver-idle-seconds'),
         enableLockScreenWall: bool('enable-lock-screen-wall'),
         columns: int('columns'),
         rows: int('rows'),

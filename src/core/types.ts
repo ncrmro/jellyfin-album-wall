@@ -2,7 +2,7 @@
 
 export type GellyInstallMode = 'native' | 'flatpak' | 'custom';
 
-export type WallSurfaceMode = 'desktop' | 'unlock-dialog';
+export type WallSurfaceMode = 'desktop' | 'screensaver' | 'unlock-dialog';
 
 export interface AlbumItem {
     id: string;
@@ -33,6 +33,8 @@ export interface ExtensionConfig {
     gellyCustomCommand: string;
     flatpakAppId: string;
     enableDesktopWall: boolean;
+    enableIdleScreensaver: boolean;
+    screensaverIdleSeconds: number;
     enableLockScreenWall: boolean;
     columns: number;
     rows: number;

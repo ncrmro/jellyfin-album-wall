@@ -101,6 +101,7 @@ EOF
 
   timeout 20s dbus-run-session -- bash -c "
     gsettings set org.gnome.shell welcome-dialog-last-shown-version '99.0' 2>/dev/null || true
+    gsettings --schemadir '$EXT_DIR/schemas' set org.gnome.shell.extensions.jellyfin-album-wall enable-desktop-wall true 2>/dev/null || true
     gsettings set org.gnome.shell disable-user-extensions false
     gsettings set org.gnome.shell enabled-extensions \"['$UUID', 'screenshot-harness@local']\"
     gnome-shell --headless --no-x11 --virtual-monitor 1920x1080

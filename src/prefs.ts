@@ -111,18 +111,34 @@ function buildPlaybackGroup(settings: Gio.Settings): Group {
     return group;
 }
 
-function buildLayoutGroup(settings: Gio.Settings): Group {
+function buildSurfacesGroup(settings: Gio.Settings): Group {
     const group = new Adw.PreferencesGroup({
-        title: 'Album Wall & Surfaces',
-        description: 'Control where the interactive album grid appears and how tiles rotate.',
+        title: 'Surfaces & Native GNOME Integration',
+        description:
+            'Keep your normal desktop wallpaper by leaving Desktop Album Wall off. Idle screensaver follows GNOME Power → Screen Blank when delay is 0.',
     });
     addSwitchRow(
         group,
         settings,
         'enable-desktop-wall',
         'Desktop Album Wall',
-        'Show clickable album covers above the wallpaper and below windows',
+        'Replace the desktop background layer (turn off to keep your normal wallpaper)',
     );
+    addSwitchRow(
+        group,
+        settings,
+        'enable-idle-screensaver',
+        'Idle Screensaver',
+        'Show the interactive album wall over windows when idle; press any key to dismiss',
+    );
+    addSpinRow(group, settings, 'screensaver-idle-seconds', {
+        title: 'Screensaver Idle Delay (seconds)',
+        subtitle: '0 = follow native GNOME Screen Blank (org.gnome.desktop.session idle-delay)',
+        lower: 0,
+        upper: 3600,
+        step: 15,
+        page: 60,
+    });
     addSwitchRow(
         group,
         settings,
@@ -134,9 +150,18 @@ function buildLayoutGroup(settings: Gio.Settings): Group {
         group,
         settings,
         'show-now-playing-bar-on-lock-screen',
-        'Lock-Screen Transport Bar',
+        'Screensaver & Lock-Screen Transport Bar',
         'Display MPRIS track metadata and Previous / Play-Pause / Next controls',
     );
+    return group;
+}
+
+function buildLayoutGroup(settings: Gio.Settings): Group {
+    const group = new Adw.PreferencesGroup({
+        title: 'Grid & Animation',
+        description:
+            'Tile layout and flip cadence (animations automatically disable when GNOME Enable Animations is off).',
+    });
     addSpinRow(group, settings, 'columns', {
         title: 'Columns (0 = Auto-fill)',
         subtitle: 'Set to 0 to seamlessly fill the monitor width with square tiles',
@@ -184,6 +209,7 @@ export default class JellyfinAlbumWallPreferences extends ExtensionPreferences {
         });
         page.add(buildJellyfinGroup(settings));
         page.add(buildPlaybackGroup(settings));
+        page.add(buildSurfacesGroup(settings));
         page.add(buildLayoutGroup(settings));
         window.add(page);
     }

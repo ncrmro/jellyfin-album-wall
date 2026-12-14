@@ -40,6 +40,7 @@ export JAW_DEV_HIDE_OVERVIEW=1
 
 dbus-run-session -- bash -c '
   gsettings set org.gnome.shell welcome-dialog-last-shown-version "99.0" 2>/dev/null || true
+  gsettings --schemadir "'"$EXT_DIR/schemas"'" set org.gnome.shell.extensions.jellyfin-album-wall enable-desktop-wall true 2>/dev/null || true
   gnome-shell --devkit --wayland &
   SHELL_PID=$!
 

@@ -53,9 +53,20 @@
       <description>Substring matched against org.mpris.MediaPlayer2.* bus names to prioritize Gelly.</description>
     </key>
     <key name="enable-desktop-wall" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Enable desktop album wall</summary>
-      <description>Render clickable album covers above the desktop wallpaper and below windows.</description>
+      <description>Render clickable album covers above the desktop wallpaper and below windows. Turn off to keep your normal GNOME wallpaper.</description>
+    </key>
+    <key name="enable-idle-screensaver" type="b">
+      <default>true</default>
+      <summary>Enable idle screensaver</summary>
+      <description>Show the interactive album wall over windows when idle, dismissing on keypress while preserving your normal wallpaper.</description>
+    </key>
+    <key name="screensaver-idle-seconds" type="i">
+      <default>0</default>
+      <range min="0" max="3600"/>
+      <summary>Idle screensaver delay (0 = follow GNOME)</summary>
+      <description>Seconds of inactivity before starting the screensaver. Set to 0 to follow GNOME Settings (org.gnome.desktop.session idle-delay and org.gnome.desktop.screensaver idle-activation-enabled).</description>
     </key>
     <key name="enable-lock-screen-wall" type="b">
       <default>true</default>

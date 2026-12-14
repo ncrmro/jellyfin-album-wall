@@ -2,7 +2,15 @@
 
 ![Jellyfin Album Wall on GNOME Shell](docs/screenshots/desktop.jpg)
 
-A TypeScript/GJS GNOME Shell extension (`49`–`51`) that renders a rotating, clickable Jellyfin album cover wall on both the **desktop** (above the wallpaper, below windows) and the **lock screen** (`unlock-dialog` session mode), using [Gelly](https://github.com/Fingel/gelly) to start album playback and **MPRIS** to synchronize playback state and transport controls.
+A TypeScript/GJS GNOME Shell extension (`49`–`51`) that renders a rotating, clickable Jellyfin album cover wall as an **idle screensaver** and on the **lock screen** (`unlock-dialog` session mode) — keeping your normal desktop wallpaper untouched by default, with an optional **desktop wall** mode — using [Gelly](https://github.com/Fingel/gelly) to start album playback and **MPRIS** to synchronize playback state and transport controls.
+
+### Native GNOME Settings Integration
+
+Out of the box, the extension hooks into native GNOME settings instead of duplicating them:
+
+- **Screen Blank delay (`org.gnome.desktop.session idle-delay`):** When **Screensaver Idle Delay** is set to `0` (the default), the idle screensaver automatically follows GNOME's *Power → Screen Blank* timer.
+- **Idle activation (`org.gnome.desktop.screensaver idle-activation-enabled`):** Respects GNOME's screensaver idle-activation toggle when following GNOME's timer.
+- **Reduce Motion / Animations (`org.gnome.desktop.interface enable-animations`):** Automatically disables tile flip animations when GNOME animations are turned off.
 
 ## Architecture
 
@@ -23,14 +31,16 @@ flowchart TD
   - `gellyCommand.ts`: Safe argv builder for native `gelly --play-album=<id>`, Flatpak `flatpak run io.m51.Gelly --play-album=<id>`, or custom command templates.
   - `mprisParser.ts`: MPRIS bus prioritization (prefers Gelly), metadata normalization, and playing-album catalog matching.
   - `wallLayout.ts`: Centered square-tile grid geometry and tile rotation selector (pauses hovered tiles, preserves the currently playing album tile, prefers off-screen albums).
+  - `idlePolicy.ts`: Pure idle timeout and reduced-motion resolver combining extension preferences with native GNOME settings.
 - **`src/services/`** — GJS runtime integrations:
   - `jellyfinClient.ts`: `Soup 3.0` HTTP client + local disk cache under `~/.cache/gnome-jellyfin-album-wall/` (including `catalog.json` so lock-screen startup is instant).
   - `gellyLauncher.ts`: Non-blocking `Gio.Subprocess` invocation of Gelly (`playAlbumWithGelly`).
   - `mprisController.ts`: `Gio.DBus` session watcher for `org.mpris.MediaPlayer2.*` with `PlayPause`, `Next`, and `Previous` controls.
+  - `gnomeSettings.ts`: Reactive listener for native `org.gnome.desktop.session`, `org.gnome.desktop.screensaver`, and `org.gnome.desktop.interface` keys.
 - **`src/ui/`** — St/Clutter actors:
   - `albumTile.ts`: Interactive cover tile with jittered 3D flip transitions, hover play overlay (hovered tiles are skipped by rotation), and active playing border/badge.
-  - `albumWall.ts`: Per-monitor rotating album grid plus an optional lock-screen MPRIS transport bar.
-  - `surfaceController.ts`: Mounts desktop walls onto `Main.layoutManager._backgroundGroup` and lock-screen walls into `Main.screenShield._lockDialogGroup` behind the authentication prompt.
+  - `albumWall.ts`: Per-monitor rotating album grid plus an optional MPRIS transport bar on screensaver and lock-screen surfaces.
+  - `surfaceController.ts`: Mounts optional desktop walls onto `Main.layoutManager._backgroundGroup`, idle screensaver walls onto `Main.layoutManager.uiGroup` (triggered via `Meta.IdleMonitor` and dismissed on keypress), and lock-screen walls into `Main.screenShield._lockDialogGroup` behind the authentication prompt.
 - **`src/prefs.ts`** — GTK4 / libadwaita preferences window backed by `schemas/org.gnome.shell.extensions.jellyfin-album-wall.gschema.xml`.
 
 ## Prerequisites

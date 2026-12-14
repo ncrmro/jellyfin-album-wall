@@ -77,7 +77,7 @@ export const AlbumWall = GObject.registerClass(
 
             this._buildGrid(width, height);
             this.add_child(this._statusLabel);
-            if (mode === 'unlock-dialog' && config.showNowPlayingBarOnLockScreen) {
+            if (mode !== 'desktop' && config.showNowPlayingBarOnLockScreen) {
                 this._buildNowPlayingBar(width, height);
             }
             this._scheduleRotation();
